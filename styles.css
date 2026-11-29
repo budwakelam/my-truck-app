@@ -21,3 +21,235 @@ main{flex:1;padding:35px clamp(22px,4.7vw,72px) 30px;outline:0}.screen{animation
 .inspection{margin-top:19px;padding:23px 25px;display:flex;gap:25px;align-items:center;min-width:0}.inspection-intro{min-width:175px;display:flex;flex-direction:column;gap:8px}.inspection-intro strong{font-family:Manrope,sans-serif;font-size:15px;letter-spacing:-.035em}.inspection-intro small{font-size:10px;color:var(--muted);line-height:1.5}.inspection-scroll{display:flex;gap:11px;min-width:0;overflow-x:auto;padding:3px 1px 9px;scroll-snap-type:x proximity;scrollbar-color:#42454b transparent}.inspection-scroll button{scroll-snap-align:start;flex:0 0 115px;border:1px solid #ffffff17;border-radius:12px;overflow:hidden;padding:0;background:#24262b;color:white;text-align:center}.inspection-scroll button:hover{border-color:#e94a50}.inspection-scroll img{height:75px;width:100%;display:block;object-fit:cover;background:#313338}.inspection-scroll span{font-family:Manrope,sans-serif;font-size:8px;letter-spacing:.08em;font-weight:800;min-height:34px;display:grid;place-items:center;padding:4px}.detail-modal{width:min(680px,100%)}.detail-modal img{max-height:56vh;width:100%;object-fit:contain;background:#111419;border-radius:12px;margin-top:14px}.wallet-card{display:flex;align-items:center;text-align:left;width:100%;gap:12px;background:linear-gradient(125deg,#7c242d,#b93e44);border:1px solid #e6737738;border-radius:12px;color:white;margin-top:22px;padding:13px}.wallet-icon{font-size:23px}.wallet-card>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:3px}.wallet-card strong{font-family:Manrope,sans-serif;font-size:10px;letter-spacing:.07em}.wallet-card small{font-size:9px;color:#f9d4d6;letter-spacing:.07em}.wallet-chevron{font-size:20px}
 @media(max-width:860px){.inspection{flex-direction:column;align-items:stretch;gap:17px}.inspection-intro{min-width:0}.inspection-scroll{max-width:100%}}
 @media(max-width:600px){.inspection{padding:16px;gap:12px;margin-top:12px}.inspection-scroll button{flex-basis:100px}.inspection-scroll img{height:64px}.detail-modal img{max-height:42vh}}
+
+
+/* My Truck v2: single-viewport, native-app style shell. Keep the original styles for
+   licence artwork, canvas controls and photographic assets; override presentation only. */
+:root{--bg:#08090b;--surface:#111317;--surface2:#191b1f;--line:rgba(255,255,255,.09);--muted:#8b919a;--red:#d93b43;--red2:#f46870;--radius:16px}
+html,body{width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}
+body{background:#040506;min-height:0}
+.app-shell{width:min(100%,480px);max-width:480px;height:100vh;height:100dvh;min-height:0;margin:auto;overflow:hidden;display:flex;flex-direction:column;background:#090b0d;border-inline:1px solid #ffffff0a;box-shadow:0 0 110px #000b}
+.topbar{height:58px;min-height:58px;flex:0 0 58px;padding:0 13px;gap:7px;background:#101215;border-bottom:1px solid #ffffff0a;z-index:10}
+.brand{gap:8px;min-width:0}.brand-mark{display:flex;align-items:center;justify-content:center;width:30px;height:30px;min-width:30px;line-height:1;letter-spacing:-.07em;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;font-weight:850;border-radius:9px;box-shadow:none}
+.brand-word{font-size:11px;letter-spacing:.1em;white-space:nowrap;line-height:1}.brand-word small{font-size:6px;letter-spacing:.1em;margin-top:5px}
+.top-actions{gap:7px}.topbar .header-delivery{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-width:64px;max-width:75px;height:36px;padding:3px 7px;margin:0;border:1px solid #ffffff17;border-radius:9px;background:#1b1c20;box-shadow:none;white-space:nowrap}
+.topbar .header-delivery .smallcaps{font-size:6px;letter-spacing:.13em;color:#9a9ea5}.topbar .header-delivery strong{font-size:10px;line-height:1.1;color:#e1e3e5}
+.topbar .icon-button{height:33px;width:33px;min-width:33px;border:0;border-radius:9px;background:#222428;font-size:17px}
+.topbar .profile-pill{height:34px;gap:5px;padding:3px 7px 3px 3px;border-radius:10px;font-size:9px;letter-spacing:.015em;background:#222428}
+.topbar .profile-avatar{width:25px;height:25px;min-width:25px;font-size:11px}.topbar .tiny-chevron{margin-left:0;font-size:12px}
+main{display:block;flex:1 1 auto;min-height:0;height:0;overflow:hidden;padding:0;outline:0}
+.screen,.screen.active{height:100%;min-height:0;width:100%;overflow:hidden;display:flex;flex-direction:column;animation:none;padding:0;background:#090b0d}
+.screen[hidden]{display:none!important}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.bottom-nav{height:68px;min-height:68px;flex:0 0 68px;width:100%;margin:0;border:0;border-top:1px solid #ffffff14;border-radius:0;padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px));gap:2px;background:#111316;box-shadow:0 -12px 42px #0003;z-index:10}
+.nav-item{min-height:0;height:100%;gap:3px;font-size:8px;letter-spacing:.035em;border-radius:10px;font-weight:700;padding:2px 0;color:#858a93}
+.nav-item.active{background:#272027;color:#fff}.nav-item .nav-icon{font-size:20px;line-height:1.2}.nav-mini{display:none!important}
+.footer{display:none!important}
+.page-heading{min-height:0;margin:0!important;display:flex;align-items:center;justify-content:space-between}
+.screen:not(#garage)>.page-heading{height:54px;flex:0 0 54px;padding:9px 16px 5px}
+.page-heading .eyebrow,.page-heading .page-subtitle,.page-heading .heading-stat{display:none!important}
+.page-heading h1{font-size:22px!important;line-height:1.15!important;letter-spacing:-.045em!important;margin:0!important;font-weight:750}
+.page-heading h1 em{font-style:normal;color:#e6636b}
+.panel{box-shadow:none}
+button{touch-action:manipulation}
+button:focus-visible,.truck-stage:focus-visible{outline:2px solid #f07b80;outline-offset:-2px}
+
+/* Garage: a lit, floor-shadowed showroom with no carousel furniture. */
+#garage{padding:0;background:#090b0e}
+#garage .showroom-shell{position:relative;height:100%;min-height:0;display:flex;flex-direction:column;isolation:isolate;background:radial-gradient(ellipse 100% 75% at 50% 35%,#1a1e23 0%,#0b0e12 50%,#080a0d 100%)}
+#garage .truck-stage{flex:1 1 auto;height:0;min-height:0;position:relative;display:block;overflow:hidden;touch-action:none;background:transparent;border:0;border-radius:0;user-select:none}
+#garage .stage-glow{position:absolute;inset:-20% 3% 9%;z-index:0;pointer-events:none;background:radial-gradient(ellipse 47% 64% at 50% 24%,rgba(220,229,242,.19),rgba(157,167,180,.075) 48%,transparent 95%),linear-gradient(180deg,rgba(255,255,255,.035),transparent 65%)}
+#garage .stage-floor{position:absolute;bottom:12%;left:10%;right:10%;height:17%;z-index:1;border-radius:50%;filter:blur(16px);background:radial-gradient(ellipse,#000 0%,rgba(0,0,0,.8) 37%,transparent 74%)}
+#garage .truck-stage>img#truckImage,#garage .truck-stage>img#truckTransitionImage{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;transform:scale(1.13);pointer-events:none;user-select:none;filter:drop-shadow(0 20px 22px #0009);border:0}
+#garage .truck-stage>img#truckImage{z-index:2;opacity:1}
+#garage .truck-stage>img#truckTransitionImage{z-index:3;opacity:0;visibility:hidden;transition:opacity .35s ease}
+#garage .truck-stage>img#truckTransitionImage.is-visible{visibility:visible;opacity:1}
+#garage .truck-stage>img#truckTransitionImage.fade-out{visibility:visible;opacity:0}
+#garage .headlight-effect{display:flex!important;position:absolute;z-index:4;top:38%;left:14%;right:14%;height:18%;justify-content:space-between;align-items:center;opacity:0;pointer-events:none;transition:opacity .34s ease;mix-blend-mode:screen}
+#garage .headlight-effect.on{opacity:.65}
+#garage .headlight-effect span{width:22%;height:75%;border-radius:50%;background:radial-gradient(ellipse,rgba(255,250,222,.9) 0%,rgba(255,247,194,.48) 16%,rgba(255,251,215,.17) 42%,transparent 74%);filter:blur(13px);box-shadow:none}
+#garage .truck-stage.lock-flash:after{content:"";position:absolute;z-index:5;inset:20% 9% 18%;pointer-events:none;animation:lockPulse .58s ease-out both;background:radial-gradient(ellipse at 28% 45%,rgba(255,243,188,.35),transparent 35%),radial-gradient(ellipse at 73% 45%,rgba(255,243,188,.35),transparent 36%)}
+@keyframes lockPulse{0%,44%,86%,100%{opacity:0}12%,64%{opacity:1}}
+#garage .details-trigger{position:absolute;z-index:6;right:15px;top:14px;height:34px;display:flex;align-items:center;gap:6px;background:#16191dba;border:1px solid #ffffff24;border-radius:18px;color:#e7e9ec;padding:0 11px;font-size:16px;backdrop-filter:blur(9px)}
+#garage .details-trigger span{font-family:Manrope,-apple-system,sans-serif;font-size:8px;font-weight:750;letter-spacing:.1em}
+#garage .garage-control-dock{position:relative;flex:0 0 auto;z-index:6;padding:8px 12px 12px;background:linear-gradient(180deg,rgba(10,11,13,.84),#0a0b0e 20%,#0a0b0e 100%);border-top:1px solid #ffffff0e}
+#garage .quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0}
+#garage .quick-control{height:60px;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:5px 3px;border:1px solid #ffffff17;border-radius:11px;background:#191b20;color:#edf0f3;transition:background .2s ease,border-color .2s}
+#garage .quick-control.active{border-color:#dd555966;background:#352428;color:#fff}
+#garage .quick-control.special{background:#20242a;border-color:#ffffff2c}
+#garage .quick-control .quick-icon{font-size:19px;line-height:1.1;color:#d6d9de}
+#garage .quick-control.active .quick-icon{color:#ff737a}
+#garage .quick-control .quick-text{font-family:Manrope,-apple-system,sans-serif;font-size:9px;font-weight:750;letter-spacing:.07em;line-height:1.15}
+#garage .quick-control small{font-size:7px;line-height:1.15;color:#8f969f;margin:0;font-weight:550;letter-spacing:.045em}
+#garage .quick-control.active small{color:#efbec1}
+#garage .spin-arrow,#garage .spin-ticks,#garage .showroom-footer,#garage .showroom-hint{display:none!important}
+
+/* Compact, touch-first canvas views: controls share the viewport with the game. */
+#drive .play-layout,#parking .play-layout{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:0;margin:0}
+#drive .game-panel,#parking .game-panel{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:0;border:0;border-radius:0;background:#131719;overflow:hidden}
+#drive .driver-banner{display:none!important}
+#drive .game-topline,#parking .game-topline{flex:0 0 26px;min-height:26px;padding:6px 12px;gap:6px;font-size:8px;background:#171b1d}
+#drive .game-topline .micro,#parking .game-topline .micro{font-size:8px}
+#drive .canvas-wrap,#parking .parking-field{position:relative;display:block;flex:1 1 auto;min-height:0;height:0;overflow:hidden;background:#172221;border:0;border-radius:0}
+#drive .canvas-wrap canvas,#parking .parking-field canvas{width:100%;height:100%;display:block;object-fit:fill;touch-action:none}
+#drive .game-bottomline,#parking .game-bottomline{flex:0 0 25px;min-height:25px;padding:6px 10px;font-size:8px;letter-spacing:.03em;background:#171b1d;gap:7px}
+#drive .controls-panel,#parking .controls-panel{display:grid;flex:0 0 auto;grid-template-columns:1fr 1fr;gap:7px;padding:9px 11px 11px;min-height:0;border:0;border-top:1px solid #ffffff17;border-radius:0;background:#101215}
+#drive .controls-panel>.micro,#drive .controls-panel>h2,#drive .controls-panel>.dashboard-readouts,#drive .controls-panel>.steering-title,#drive .controls-panel>.help-text,#drive .controls-panel>#driveReset,
+#parking .controls-panel>.micro,#parking .controls-panel>h2,#parking .controls-panel>.steering-title,#parking .controls-panel>.parking-progress,#parking .controls-panel>.help-text{display:none!important}
+#drive .gear-picker,#parking .gear-picker{grid-column:1/-1;display:flex;gap:7px;margin:0;padding:0}
+#drive .gear-picker button,#parking .gear-picker button{flex:1;min-height:30px;height:30px;padding:4px 6px;border-radius:8px;font-size:12px}
+#drive .gear-picker small,#parking .gear-picker small{font-size:8px}
+#drive .steer-pair,#parking .steer-pair,#drive .pedal-pair,#parking .pedal-pair{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:0;min-width:0}
+#drive .pedal,#parking .pedal{height:54px;min-height:0;border-radius:9px;padding:5px 2px;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+#drive .pedal small,#parking .pedal small{display:block;font-size:8px;letter-spacing:.05em}
+#drive .practice-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0}
+#drive .practice-actions button,#parking #parkingReset,#parking #parkingEasy{min-height:33px;height:33px;display:flex;justify-content:center;align-items:center;margin:0;padding:5px 4px;font-size:10px;border-radius:9px}
+#parking #parkingReset{grid-column:1}#parking #parkingEasy{grid-column:2}
+#parking .back-link{flex:0 0 30px;display:flex;align-items:center;background:transparent;border:0;padding:0 16px;color:#afb3bb;font-size:10px;font-weight:760;letter-spacing:.09em;text-align:left}
+#parking>.page-heading{height:33px;flex:0 0 33px;padding-top:0!important;padding-bottom:2px!important}
+#parking>.page-heading h1{font-size:18px!important}
+
+/* Car wash is the only Fun activity. */
+#fun .fun-layout{display:flex;flex:1 1 auto;min-height:0;gap:0;padding:8px 12px 12px}
+#fun .wash-panel{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;padding:15px!important;background:#15181c;border:1px solid #ffffff12;border-radius:16px;grid-column:auto;grid-row:auto}
+#fun .wash-panel .micro{font-size:8px}
+#fun .wash-panel h2{font-size:24px;margin:7px 0 3px}
+#fun .wash-panel>p{font-size:11px;line-height:1.4;margin:3px 0 8px;color:#a4abb4}
+#fun .wash-stage{display:block;flex:1 1 auto;min-height:0;max-height:none;height:0;aspect-ratio:auto;margin:0;border-radius:12px}
+#fun .wash-stage img{width:100%;height:100%;object-fit:contain}
+#fun .wash-progress{margin:10px 0 5px}
+#fun .wash-track{flex:0 0 7px;height:7px}
+#fun .wash-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px}
+#fun .wash-actions button{min-width:0;width:100%;min-height:38px;padding:7px 3px;font-size:9px;border-radius:10px}
+
+/* Six compact Academy controls, with Parking opened from its lesson only. */
+#academy .academy-layout{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:8px;padding:6px 11px 11px}
+#academy .lesson-focus{display:grid;grid-template-columns:1fr auto;flex:0 0 auto;gap:4px 8px;min-height:0;padding:12px 14px;border:1px solid #ffffff13;border-radius:15px;background:#17191e}
+#academy .lesson-focus>.micro,#academy .focus-divider,#academy .progress-sub,#academy .academy-foot{display:none!important}
+#academy .academy-meter{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:0;padding:0}
+#academy .ring{width:43px;height:43px;min-width:43px;min-height:43px}
+#academy .ring>div{width:34px;height:34px}
+#academy .ring strong{font-size:14px;line-height:1}
+#academy .ring small{font-size:7px}
+#academy .academy-meter p{font-size:10px;margin:0;line-height:1.35}
+#academy .lesson-counter{grid-column:1/-1;font-size:8px;letter-spacing:.1em;margin-top:2px}
+#academy .lesson-focus h2{grid-column:1/-1;font-size:20px;margin:0;line-height:1.13}
+#academy #lessonDescription{display:none}
+#academy #lessonInstruction{grid-column:1/-1;font-size:10px;line-height:1.4;margin:0;padding:0;background:transparent;border:0;color:#b6bac2}
+#academy #lessonTry,#academy #lessonSpeak{min-height:34px;height:34px;margin:5px 0 0;padding:6px 8px;font-size:9px;white-space:nowrap;border-radius:9px}
+#academy #lessonTry{grid-column:1}
+#academy #lessonSpeak{grid-column:2}
+#academy .curriculum{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:12px 10px;background:#111317;border:1px solid #ffffff12;border-radius:15px}
+#academy .curriculum .section-row{flex:0 0 17px;min-height:17px;margin:0}
+#academy .curriculum .section-row h3,#academy .curriculum .section-row .micro{font-size:8px;letter-spacing:.08em}
+#academy .lesson-grid{flex:1 1 auto;min-height:0;height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px}
+#academy .lesson-card{min-height:0;min-width:0;gap:3px;padding:9px 7px;border-radius:10px;background:#1b1e23;justify-content:center}
+#academy .lesson-card .lesson-top{width:100%;font-size:8px;letter-spacing:0;margin:0}
+#academy .lesson-card .lesson-icon{font-size:21px;line-height:1}
+#academy .lesson-card strong{font-size:10px;line-height:1.2;letter-spacing:0}
+#academy .lesson-card small{display:none!important}
+#academy .lesson-card.complete{border-color:#7ccfa353;background:#193029}
+#academy .lesson-card.selected{border-color:#e66b71;background:#342428}
+#academy .desktop-next{font-size:9px;padding:6px 8px;min-height:30px;white-space:nowrap}
+
+/* Existing licence and photo implementation stays intact; only its presentation changes. */
+#licence .licence-layout{display:flex;flex:1 1 auto;min-height:0;flex-direction:column;gap:6px;padding:5px 12px 11px}
+#licence .licence-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:13px;border:1px solid #ffffff14;background:#14171b;border-radius:16px;overflow:hidden}
+#licence .licence-unlocked{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#licence .licence-unlocked>.section-row{flex:0 0 auto}
+#licence .licence-unlocked>.section-row h3{font-size:8px}
+#licence .licence-art{width:100%;max-width:none;max-height:48dvh;min-height:0;aspect-ratio:1.58;flex:0 1 auto;margin:9px auto 12px;padding:12px 15px;border-width:2px;border-radius:11px;box-shadow:0 9px 26px #0007}
+#licence .licence-art-head strong{font-size:clamp(10px,3vw,14px)}
+#licence .licence-city{font-size:7px}
+#licence .licence-art-head small{font-size:6px}
+#licence .licence-art-body{min-height:0;gap:12px}
+#licence .licence-picture{min-width:0;max-width:32%;width:32%;height:auto;aspect-ratio:.8}
+#licence .licence-fields strong{font-size:clamp(11px,3vw,16px)}
+#licence .licence-fields small,#licence .licence-meta b{font-size:8px}
+#licence .licence-signature{font-size:9px}
+#licence .licence-art-foot{font-size:7px}
+#licence .licence-actionrow{flex:0 0 auto;display:flex;gap:7px;margin:0}
+#licence .licence-actionrow button{flex:1 1 0;min-width:0;min-height:38px;padding:5px 4px;font-size:9px;border-radius:9px}
+#licence .licence-unlocked>.help-text{font-size:9px;line-height:1.3;margin:8px 0 0}
+#licence .licence-reference{display:none}
+#licence .lock-overlay{min-height:0;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
+#licence .lock-overlay h2{font-size:22px}
+#licence .lock-overlay p{font-size:11px;line-height:1.45}
+#licence .achievements-trigger{flex:0 0 34px;height:34px;background:#1b1e22;border:1px solid #ffffff16;border-radius:9px;color:#e5e6e9;font-size:10px;letter-spacing:.08em;font-weight:750}
+
+/* Apple-style bottom sheets; the sheet scrolls instead of the app. */
+.modal-backdrop{overscroll-behavior:contain;overflow:hidden;background:rgba(0,0,0,.7)}
+.modal-backdrop:not(.bottom-sheet) .modal{max-height:89dvh;overflow-y:auto;overscroll-behavior:contain}
+.bottom-sheet{align-items:flex-end;justify-content:center;inset:0;padding:0;z-index:110}
+.bottom-sheet .modal{position:relative;width:min(100%,480px);max-width:none;max-height:84dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#181b20;border:1px solid #ffffff1e;border-bottom:0;border-radius:23px 23px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom,0px));margin:0;box-shadow:0 -24px 85px #000b;animation:sheetUp .3s cubic-bezier(.2,.84,.2,1) both}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.bottom-sheet.nested-sheet{z-index:135}
+.sheet-grip{width:38px;height:5px;background:#747b84;border-radius:10px;margin:-10px auto 18px;cursor:grab;touch-action:none}
+.bottom-sheet .modal-close{position:absolute;right:15px;top:17px}
+.bottom-sheet .modal h2{font-size:24px;line-height:1.2;letter-spacing:-.045em;margin:6px 30px 8px 0}
+.bottom-sheet .sheet-intro{font-size:12px;color:#a7adb6;margin-bottom:18px}
+#fobModal .fob-image{display:block;height:min(22dvh,180px);width:100%;max-width:270px;object-fit:contain;margin:6px auto 12px}
+#fobModal .fob-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#fobModal .fob-buttons button{min-height:48px;padding:10px 7px;border-radius:12px}
+#fobModal .fob-extras{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+#fobModal .fob-extras .quick-control{height:44px;min-height:44px;flex-direction:row;gap:7px;padding:7px;background:#24272d;border:1px solid #ffffff15;border-radius:11px}
+#fobModal .fob-extras .quick-control .quick-icon{font-size:19px}
+#fobModal .fob-extras .quick-control .quick-text{font-size:10px}
+#fobModal .fob-extras .quick-control small{font-size:8px;color:#aaa}
+#detailsSheet .inspection{display:block;padding:0;margin:9px 0 0;border:0;background:transparent}
+#detailsSheet .inspection-intro{display:none}
+#detailsSheet .inspection-scroll{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:none;overflow:visible;padding:0}
+#detailsSheet .inspection-scroll button{width:100%;min-width:0;max-width:none;flex:initial;border-radius:12px;background:#252930}
+#detailsSheet .inspection-scroll img{height:105px;width:100%;object-fit:cover}
+#detailsSheet .inspection-scroll span{min-height:30px;font-size:9px}
+#detailModal .detail-modal img{display:block;width:100%;height:auto;max-height:45dvh;object-fit:contain}
+#rewardsModal .rewards-panel{display:flex;flex-direction:column;min-height:0;gap:11px;padding:0;border:0;box-shadow:none;background:transparent}
+#rewardsModal .rewards-panel h2{font-size:22px;margin:2px 0}
+#rewardsModal .badge-collection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#rewardsModal .reward-badge{min-height:69px;padding:10px}
+#rewardsModal .rewards-summary{margin-top:6px}
+
+@media(max-height:740px){
+ .topbar{height:52px;min-height:52px;flex-basis:52px}
+ .bottom-nav{height:60px;min-height:60px;flex-basis:60px}
+ #garage .garage-control-dock{padding:6px 10px 8px}
+ #garage .quick-control{height:53px}
+ #garage .quick-control .quick-icon{font-size:17px}
+ .screen:not(#garage)>.page-heading{height:46px;flex-basis:46px}
+ #academy .academy-layout{gap:6px;padding:4px 9px 8px}
+ #academy .lesson-focus{padding:8px 10px;gap:3px 8px}
+ #academy .ring{width:33px;height:33px;min-width:33px;min-height:33px}
+ #academy .ring>div{width:28px;height:28px}
+ #academy .lesson-focus h2{font-size:17px}
+ #academy #lessonInstruction{font-size:9px}
+ #academy .curriculum{padding:9px}
+ #academy .lesson-card{padding:6px}
+ #drive .controls-panel,#parking .controls-panel{padding:6px 9px 8px;gap:5px}
+ #drive .pedal,#parking .pedal{height:46px;font-size:19px}
+ #drive .gear-picker button,#parking .gear-picker button{height:27px;min-height:27px}
+ #drive .practice-actions button,#parking #parkingReset,#parking #parkingEasy{height:29px;min-height:29px}
+}
+@media(max-width:360px){
+ .brand-word small{display:none}
+ .topbar{padding:0 8px;gap:4px}
+ .top-actions{gap:4px}
+ .topbar .header-delivery{min-width:58px;padding:2px 4px}
+ .nav-item{font-size:7px}
+ #academy .lesson-card strong{font-size:9px}
+ #licence .licence-art{padding:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ #garage .truck-stage>img#truckTransitionImage,.bottom-sheet .modal,#garage .headlight-effect{animation:none!important;transition:none!important}
+}
+
+/* Final narrow-view polish: earned wallet stays in the Licence tab, never under the truck. */
+#garage #walletCard{display:none!important}
+#garage .details-trigger{width:34px;height:34px;border-radius:50%;justify-content:center;padding:0}
+#garage .details-trigger span{display:none!important}
+@media(max-height:620px){
+ #fun .wash-panel>p{display:none}
+ #academy .academy-meter{display:none}
+ #licence .licence-unlocked>.help-text{display:none}
+ #drive .game-topline,#parking .game-topline{flex-basis:22px;min-height:22px}
+ #drive .game-bottomline,#parking .game-bottomline{flex-basis:22px;min-height:22px}
+}

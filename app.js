@@ -27,18 +27,12 @@
     lexie: { short: 'Lexie', name: 'Alexis Wood', initial: 'L', number: 'WL-LEX-02' }
   };
   const lessons = [
-    { title: 'Unlock your truck', icon: '♧', info: 'Open up your brand-new truck!', hint: 'In the Garage, tap UNLOCK, or use your pretend key fob.', target: 'garage', event: 'unlock' },
-    { title: 'Start the engine', icon: '⏻', info: 'Wake up your amazing ride.', hint: 'Tap START in the Garage, or start from your key fob.', target: 'garage', event: 'engine' },
-    { title: 'Turn on the lights', icon: '☼', info: 'Be bright and be seen.', hint: 'Tap LIGHTS in the Garage to switch on the headlights.', target: 'garage', event: 'lights' },
-    { title: 'Give a little honk', icon: '♫', info: 'Say hello with the horn.', hint: 'Tap HORN on your Garage dashboard.', target: 'garage', event: 'horn' },
-    { title: 'Explore doors & tailgate', icon: '⌁', info: 'Find every opening!', hint: 'In the Garage, open the DOORS and the TAILGATE. Try both!', target: 'garage', event: 'truckOpenings' },
-    { title: 'Play your music', icon: '♫', info: 'Listen to your favourite sounds.', hint: 'In the Garage, tap MUSIC to play your radio.', target: 'garage', event: 'music' },
-    { title: 'Try your key fob', icon: '◈', info: 'Be just like the grown-ups.', hint: 'Open KEY FOB in the Garage, then press any key fob button.', target: 'garage', event: 'fob' },
-    { title: 'Click your seatbelt', icon: '⌁', info: 'Safety first, driver!', hint: 'Go to DRIVE and tap BUCKLE UP.', target: 'drive', event: 'belt' },
-    { title: 'Steer your truck', icon: '◉', info: 'Learn to turn like a pro!', hint: 'In DRIVE, buckle up, start the engine, hold GO, and steer LEFT or RIGHT.', target: 'drive', event: 'steer' },
-    { title: 'Use your brakes', icon: '▰', info: 'Great drivers know when to stop.', hint: 'In DRIVE, press BRAKE after you have begun moving.', target: 'drive', event: 'brake' },
-    { title: 'Reverse & park', icon: '▣', info: 'Find the perfect parking spot.', hint: 'In PARK, try the R reverse gear, then line up in the red space and press STOP.', target: 'parking', event: 'parkReverse' },
-    { title: 'Road trip champion', icon: '★', info: 'Explore 100 metres of road!', hint: 'Drive a total of 100 metres in DRIVE. Your distance adds up across tries.', target: 'drive', event: 'distance100' }
+    { title: 'Start', icon: '⏻', info: 'Wake up your truck.', hint: 'Go to the Garage and tap START. The engine will come to life!', target: 'garage', event: 'engine' },
+    { title: 'Lights', icon: '☼', info: 'Let your headlights shine.', hint: 'In the Garage, tap LIGHTS to turn on the headlights.', target: 'garage', event: 'lights' },
+    { title: 'Doors', icon: '⌁', info: 'Open up and take a peek.', hint: 'In the Garage, tap DOORS to swing them open.', target: 'garage', event: 'doors' },
+    { title: 'Seatbelt', icon: '✓', info: 'Every driver buckles up.', hint: 'Go to DRIVE and tap BUCKLE UP before moving.', target: 'drive', event: 'belt' },
+    { title: 'Drive', icon: '◉', info: 'Take the wheel and roll.', hint: 'In DRIVE, buckle up, start the engine and hold GO to begin driving.', target: 'drive', event: 'drive' },
+    { title: 'Park', icon: '▣', info: 'Find your perfect spot.', hint: 'Open the parking challenge, steer into the red space and press STOP to park.', target: 'parking', event: 'park' }
   ];
   const detailItems = {
     steering: { title:'Your steering wheel', image:'./assets/16-steering-wheel-closeup.jpg', copy:'Take the wheel! Your truck has its own steering wheel with buttons, just like a grown-up vehicle.' },
@@ -74,7 +68,6 @@
   let musicOn = false;
   let driveMode = 'normal';
   let washPercent = 0, washDown = false;
-  const remotePos = { x: 0, y: 0 };
   const modeNames = { normal:'OPEN ROAD', offroad:'OFF-ROAD TRAIL', night:'NIGHT DRIVE', christmas:'CHRISTMAS DELIVERY' };
   const missingAudio = new Set();
   const audioBase = './audio/';
@@ -101,6 +94,28 @@
     try { localStorage.setItem(storeKey, JSON.stringify(saved)); }
     catch (e) { console.warn('Progress storage is unavailable:', e); }
   };
+  // The saved key and each profile record keep their original format. Only lesson indices
+  // are migrated once from the former 12-step curriculum to the six real controls.
+  function migrateAcademyLessons() {
+    if (saved.academySchema === 'six-controls-v1') return;
+    for (const id of Object.keys(people)) {
+      const record = saved[id];
+      if (!record || !Array.isArray(record.completed)) continue;
+      const legacy = record.completed;
+      const earned = Boolean(record.unlockedAt) || Array.from({length:12},(_,i)=>i).every(i=>legacy.includes(i));
+      const newSteps = [
+        legacy.includes(1), legacy.includes(2), legacy.includes(4),
+        legacy.includes(7), legacy.some(i=>[8,9,11].includes(i)) || (record.distance||0)>0,
+        legacy.includes(10) || (record.parks||0)>0
+      ];
+      record.completed = earned ? [0,1,2,3,4,5] : newSteps.flatMap((done,i)=>done?[i]:[]);
+    }
+    saved.academySchema = 'six-controls-v1';
+    try { localStorage.setItem(storeKey, JSON.stringify(saved)); }
+    catch (e) { console.warn('Academy migration could not be saved:',e); }
+  }
+  migrateAcademyLessons();
+
   const notify = (message, duration = 2300) => {
     const el = $('toast');
     el.textContent = message;
@@ -194,13 +209,13 @@
     }
     if (changed) {
       data.completed.sort((a,b) => a-b);
-      if (data.completed.length === 12 && !data.unlockedAt) {
+      if (data.completed.length === lessons.length && !data.unlockedAt) {
         data.unlockedAt = new Date().toISOString().slice(0,10);
         playSound('badge');
         setTimeout(() => notify('★ JUNIOR DRIVER’S LICENCE UNLOCKED!',4000), 450);
       }
       selectedLesson = lessons.findIndex((l,i) => !data.completed.includes(i));
-      if (selectedLesson < 0) selectedLesson = 11;
+      if (selectedLesson < 0) selectedLesson = lessons.length - 1;
       persist(); renderProgress();
     }
   }
@@ -218,7 +233,7 @@
     $('profileLabel').textContent = p.short.toUpperCase();
     $('profileModal').hidden = true;
     selectedLesson = lessons.findIndex((l,i) => !progress().completed.includes(i));
-    if (selectedLesson < 0) selectedLesson = 11;
+    if (selectedLesson < 0) selectedLesson = lessons.length - 1;
     resetDrive();
     resetPark();
     persist(); renderProgress();
@@ -246,33 +261,98 @@
       section.classList.toggle('active',active);
     });
     document.querySelectorAll('[data-screen]').forEach(btn => {
-      btn.classList.toggle('active',btn.dataset.screen === name);
-      if (btn.dataset.screen === name) btn.setAttribute('aria-current','page');
+      btn.classList.toggle('active',btn.dataset.screen === name || (name === 'parking' && btn.dataset.screen === 'academy'));
+      if (btn.dataset.screen === name || (name === 'parking' && btn.dataset.screen === 'academy')) btn.setAttribute('aria-current','page');
       else btn.removeAttribute('aria-current');
     });
     if (location.hash !== '#' + name) history.replaceState(null,'','#' + name);
-    window.scrollTo({top:0,behavior:'instant'});
     releaseControls();
     if (name === 'drive') { drawDrive(); updateDriveUI(); }
     if (name === 'parking') drawPark();
     if (name === 'fun') drawWash();
     if (name === 'academy' || name === 'licence') renderProgress();
   }
+  let imageSequence = 0, spinMotion = null, featureDelay = null, openReturnSpin = 2, flashTimeout = null;
+  function cancelTruckMotion() {
+    clearInterval(spinMotion);
+    clearTimeout(featureDelay);
+    spinMotion = null;
+    featureDelay = null;
+  }
   function setSpin(n) {
+    cancelTruckMotion();
     spin = wrap(n,frames.length);
     viewOverride = null;
-    renderTruck();
+    if (garage.doors || garage.tailgate) {
+      garage.doors = false;
+      garage.tailgate = false;
+      updateGarage();
+    } else renderTruck();
   }
   function renderTruck() {
-    const image = $('truckImage');
+    const image = $('truckImage'), overlay = $('truckTransitionImage');
     const src = ROOT + (viewOverride || frames[spin]);
-    image.src = src;
+    if (image.getAttribute('src') !== src) {
+      const previous = image.getAttribute('src');
+      const seq = ++imageSequence;
+      if (previous) {
+        overlay.src = previous;
+        overlay.className = 'truck-transition is-visible';
+      }
+      image.src = src;
+      const fade = () => {
+        if (seq !== imageSequence) return;
+        requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('fade-out')));
+        setTimeout(() => { if (seq === imageSequence) overlay.className = 'truck-transition'; }, 410);
+      };
+      if (previous && image.decode) image.decode().then(fade,fade);
+      else if (previous) image.addEventListener('load',fade,{once:true});
+    }
     image.alt = viewOverride === 'doors-open.png' ? 'Red ride-on truck with both doors open'
       : viewOverride === 'tailgate-down.png' ? 'Red ride-on truck with its tailgate lowered'
       : 'Red Ram-style ride-on truck — ' + labels[spin].toLowerCase();
     $('viewLabel').textContent = viewOverride ? (viewOverride === 'doors-open.png' ? 'DOORS OPEN' : 'TAILGATE OPEN') : labels[spin];
     $('headlightEffect').classList.toggle('on',garage.lights && !viewOverride && [0,1,2,14,15].includes(spin));
     document.querySelectorAll('#spinTicks button').forEach((b,i) => b.classList.toggle('active', i === spin));
+  }
+  function animateToAngle(target, done) {
+    clearInterval(spinMotion); spinMotion = null;
+    const advance = () => {
+      if (spin === target) { clearInterval(spinMotion);spinMotion=null;if(done)done();return; }
+      const forward = wrap(target-spin,frames.length);
+      const backward = wrap(spin-target,frames.length);
+      spin = wrap(spin + (forward <= backward ? 1 : -1),frames.length);
+      renderTruck();
+      if (spin === target) { clearInterval(spinMotion);spinMotion=null;if(done)featureDelay=setTimeout(done,180); }
+    };
+    if (spin === target) { if(done)featureDelay=setTimeout(done,180);return; }
+    spinMotion = setInterval(advance,95);
+  }
+  function showTruckFeature(kind, opening) {
+    cancelTruckMotion();
+    const angle = kind === 'doors' ? 4 : 8;
+    if (opening) {
+      if (!viewOverride) openReturnSpin = spin;
+      viewOverride = null;
+      animateToAngle(angle, () => {
+        if (!garage[kind]) return;
+        viewOverride = kind === 'doors' ? 'doors-open.png' : 'tailgate-down.png';
+        renderTruck();
+      });
+    } else {
+      viewOverride = null;
+      spin = angle;
+      renderTruck();
+      featureDelay = setTimeout(() => animateToAngle(openReturnSpin),400);
+    }
+  }
+  function flashTruckLights() {
+    const stage = $('truckStage');
+    stage.classList.remove('lock-flash');
+    void stage.offsetWidth;
+    stage.classList.add('lock-flash');
+    clearTimeout(flashTimeout);
+    flashTimeout = setTimeout(() => stage.classList.remove('lock-flash'),620);
   }
   function updateGarage() {
     const states = [
@@ -299,7 +379,7 @@
         garage.locked = !garage.locked;
         playSound(garage.locked ? 'lock' : 'unlock');
         notify(garage.locked ? 'Truck locked!' : 'Truck unlocked!');
-        if (!garage.locked) complete('unlock');
+        flashTruckLights();
         break;
       case 'engine':
         garage.engine = !garage.engine;
@@ -317,15 +397,15 @@
         playSound('horn'); notify('BEEP BEEP! 🚗'); complete('horn'); break;
       case 'doors':
         garage.doors = !garage.doors; garage.tailgate = false; if (garage.doors) garage.hadDoors = true;
-        viewOverride = garage.doors ? 'doors-open.png' : null;
+        showTruckFeature('doors',garage.doors);
         playSound('doors'); notify(garage.doors ? 'Doors opened!' : 'Doors closed!');
-        if (garage.hadDoors && garage.hadTailgate) complete('truckOpenings');
+        if (garage.doors) complete('doors');
         break;
       case 'tailgate':
         garage.tailgate = !garage.tailgate; garage.doors = false; if (garage.tailgate) garage.hadTailgate = true;
-        viewOverride = garage.tailgate ? 'tailgate-down.png' : null;
+        showTruckFeature('tailgate',garage.tailgate);
         playSound('tailgate'); notify(garage.tailgate ? 'Tailgate down!' : 'Tailgate closed!');
-        if (garage.hadDoors && garage.hadTailgate) complete('truckOpenings');
+
         break;
       case 'music':
         musicOn = !musicOn;
@@ -345,36 +425,46 @@
     else if (type === 'remote') {
       if (!garage.engine) doGarageAction('engine'); else { playSound('fob'); notify('Engine is already running'); }
     } else if (type === 'panic') doGarageAction('horn');
-    else playSound('fob');
+    else { playSound('fob'); if (type==='lock'||type==='unlock') flashTruckLights(); }
     $('fobFeedback').textContent = ({lock:'DOORS LOCKED',unlock:'DOORS UNLOCKED',remote:'REMOTE START ACTIVATED',panic:'HONK! HONK!'})[type] || 'READY';
     complete('fob');
   }
-  let swipeX = null, swipeY = null;
+  let dragPointer = null, lastDragX = 0, dragDistance = 0;
   function initSpin() {
     const ticks = $('spinTicks');
     frames.forEach((f,i) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.setAttribute('aria-label','View angle ' + (i+1));
-      b.addEventListener('click', () => setSpin(i)); ticks.appendChild(b);
-      const preload = new Image(); preload.src = ROOT + f;
+      b.type = 'button';b.setAttribute('aria-label','View angle '+(i+1));
+      b.addEventListener('click',()=>setSpin(i));ticks.appendChild(b);
+      const preload = new Image();preload.src = ROOT + f;
     });
-    $('rotateLeft').addEventListener('click', () => setSpin(spin-1));
-    $('rotateRight').addEventListener('click', () => setSpin(spin+1));
+    for (const state of ['doors-open.png','tailgate-down.png']) {
+      const preload = new Image();preload.src = ROOT + state;
+    }
+    $('rotateLeft').addEventListener('click',()=>setSpin(spin-1));
+    $('rotateRight').addEventListener('click',()=>setSpin(spin+1));
     const stage = $('truckStage');
-    stage.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; swipeX = e.clientX; swipeY = e.clientY; });
-    stage.addEventListener('pointerup', e => {
-      if (swipeX === null) return;
-      const dx = e.clientX - swipeX, dy = e.clientY - swipeY;
-      if (Math.abs(dx) > 25 && Math.abs(dx) > Math.abs(dy)) {
-        const steps = Math.max(1,Math.round(Math.abs(dx)/65));
-        setSpin(spin - Math.sign(dx)*steps);
-      }
-      swipeX = null; swipeY = null;
+    stage.addEventListener('pointerdown',e=>{
+      if (e.target.closest('button')) return;
+      dragPointer=e.pointerId;lastDragX=e.clientX;dragDistance=0;
+      stage.setPointerCapture(e.pointerId);
     });
-    stage.addEventListener('pointercancel', () => { swipeX = null; swipeY = null; });
-    stage.addEventListener('keydown', e => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault(); setSpin(spin + (e.key === 'ArrowRight' ? 1 : -1));
+    stage.addEventListener('pointermove',e=>{
+      if (e.pointerId !== dragPointer) return;
+      dragDistance += e.clientX-lastDragX;lastDragX=e.clientX;
+      while (Math.abs(dragDistance)>=29) {
+        const dir=Math.sign(dragDistance);
+        setSpin(spin-dir);
+        dragDistance-=29*dir;
+      }
+    });
+    const endDrag=e=>{if (dragPointer===e.pointerId)dragPointer=null;};
+    stage.addEventListener('pointerup',endDrag);
+    stage.addEventListener('pointercancel',endDrag);
+    stage.addEventListener('lostpointercapture',()=>{dragPointer=null;});
+    stage.addEventListener('keydown',e=>{
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+        e.preventDefault();setSpin(spin+(e.key==='ArrowRight'?1:-1));
       }
     });
     renderTruck();
@@ -463,9 +553,7 @@
       drive.moved = true;
       const data=progress();
       data.distance=(data.distance||0)+delta;
-      if (data.distance>=20 && !data.completed.includes(8) || data.distance>=100 && !data.completed.includes(11)) {
-        maybeDistanceLessons();
-      }
+      if (data.distance >= 2 && !data.completed.includes(4)) complete('drive');
       if (Math.floor(drive.distance)%5===0 && Math.floor((drive.distance-delta)/5)!==Math.floor(drive.distance/5)) persist();
     }
     const shift=drive.speed*dt*27;
@@ -549,10 +637,10 @@
     if(centered && aligned){
       park.done=true;park.speed=0;
       const p=progress();p.parks=(p.parks||0)+1;p.streak=(p.streak||0)+1;
-      persist();if(park.reversed) complete('parkReverse');playSound('badge');
+      persist();complete('park');playSound('badge');
       $('parkResult').textContent='★ PERFECT PARK!';
       $('parkHelp').textContent='BEAUTIFUL PARKING! PRESS TRY AGAIN TO GO AGAIN.';
-      notify(park.reversed?'★ PERFECT REVERSE PARK! You did it!':'★ GREAT PARK! Try the REVERSE gear too, to finish the lesson.',3500);
+      notify(park.reversed?'★ PERFECT REVERSE PARK! You did it!':'★ GREAT PARK! Lesson complete.',3500);
       updateParkUI();
     } else {
       const p=progress();p.streak=0;persist();updateParkUI();
@@ -596,13 +684,13 @@
   }
   function renderProgress() {
     if(!profile)return;
-    const p=progress(),done=p.completed.length,all=done===12;
-    $('academyNavCount').textContent=done+'/12';
+    const p=progress(),done=p.completed.filter(i=>i>=0&&i<lessons.length).length,all=done===lessons.length;
+    $('academyNavCount').textContent=done+'/'+lessons.length;
     $('progressNumber').textContent=done;
-    $('progressRing').style.setProperty('--pct',(done/12*100)+'%');
+    $('progressRing').style.setProperty('--pct',(done/lessons.length*100)+'%');
     $('academyProgressLabel').textContent=all?'YOU DID IT! YOU’RE A JUNIOR DRIVER.':'KEEP ON GOING, '+people[profile].short.toUpperCase()+'!';
-    $('lessonsRemaining').textContent=all?'ALL COMPLETE!':(12-done)+' TO GO';
-    $('rewardCount').textContent=done+' / 12';
+    $('lessonsRemaining').textContent=all?'ALL COMPLETE!':(lessons.length-done)+' TO GO';
+    $('rewardCount').textContent=done+' / '+lessons.length;
     const pick=lessons[selectedLesson];
     $('lessonCounter').textContent='LESSON '+String(selectedLesson+1).padStart(2,'0');
     $('lessonName').textContent=pick.title;
@@ -639,11 +727,12 @@
       $('licencePicture').textContent=p.photo?'':'YOUR PHOTO';
     }
     const badges=[
-      {label:'FIRST KEY',icon:'◈',count:1},
-      {label:'BRIGHT LIGHTS',icon:'☼',count:3},
-      {label:'ROAD READY',icon:'◉',count:8},
-      {label:'PARKING PRO',icon:'▣',count:11},
-      {label:'JUNIOR DRIVER',icon:'★',count:12}
+      {label:'STARTER',icon:'⏻',count:1},
+      {label:'BRIGHT LIGHTS',icon:'☼',count:2},
+      {label:'OPEN DOORS',icon:'⌁',count:3},
+      {label:'ROAD READY',icon:'◉',count:5},
+      {label:'PARKING PRO',icon:'▣',count:6},
+      {label:'JUNIOR DRIVER',icon:'★',count:6}
     ];
     const collection=$('badgeCollection');collection.replaceChildren();
     badges.forEach(item=>{
@@ -691,7 +780,7 @@
   }
   function licenceDownload() {
     const p=progress();
-    if(p.completed.length!==12)return;
+    if(p.completed.length!==lessons.length)return;
     const c=document.createElement('canvas');c.width=1400;c.height=890;const ctx=c.getContext('2d');
     const bg=ctx.createLinearGradient(0,0,1400,890);bg.addColorStop(0,'#f7faf8');bg.addColorStop(1,'#dde5e5');ctx.fillStyle=bg;ctx.fillRect(0,0,1400,890);
     ctx.fillStyle='#c9323b';ctx.fillRect(0,0,1400,18);ctx.fillRect(0,865,1400,25);
@@ -727,7 +816,7 @@
       $('countdown').textContent=days>1?days+' DAYS':days===1?'TOMORROW':'TODAY';
       $('countdownHint').textContent='Friday, Dec 11 · Est. arrival';
     } else {
-      $('countdown').textContent='ADVENTURE TIME';
+      $('countdown').textContent='ARRIVED';
       $('countdownHint').textContent='Delivery expected Dec 11, 2026';
     }
   }
@@ -808,33 +897,7 @@
     ctx.fillRect(0,y,600,62);ctx.restore();
     if(washPercent===100)washDone();updateWashUI();
   }
-  function moveRemote(direction) {
-    const field=$('remoteField'),car=$('remoteCar');
-    switch(direction) {
-      case 'left': remotePos.x-=32; break;
-      case 'right': remotePos.x+=32; break;
-      case 'forward': remotePos.y-=18; break;
-      case 'back': remotePos.y+=18; break;
-      case 'horn': playSound('horn'); notify('BEEP BEEP!'); break;
-      case 'stop': playSound('brake'); notify('STOP! The pretend truck is parked.'); break;
-    }
-    const boundX=Math.max(0,field.clientWidth/2-64);
-    remotePos.x=clamp(remotePos.x,-boundX,boundX);
-    remotePos.y=clamp(remotePos.y,-37,37);
-    car.style.transform='translate('+remotePos.x+'px,'+remotePos.y+'px)';
-    if(['left','right','forward','back'].includes(direction))playSound('fob');
-  }
   function bindAdventure() {
-    document.querySelectorAll('[data-drive-mode]').forEach(b=>b.addEventListener('click',()=>{
-      driveMode=b.dataset.driveMode;
-      if(driveMode==='night'){garage.lights=true;updateGarage();}
-      resetDrive();
-      showScreen('drive');
-      $('driveToast').textContent=modeNames[driveMode];
-      updateDriveUI();
-      notify(modeNames[driveMode]+' — adventure ready!',2500);
-    }));
-    document.querySelectorAll('[data-remote]').forEach(b=>b.addEventListener('click',()=>moveRemote(b.dataset.remote)));
     $('washButton').addEventListener('click',washButtonPress);
     $('washReset').addEventListener('click',resetWash);
     const canvas=$('washCanvas');
@@ -868,6 +931,15 @@
     }));
     $('walletCard').addEventListener('click',()=>showScreen('licence'));
     $('profileButton').addEventListener('click',()=>showModal('profileModal'));
+    $('detailsOpen').addEventListener('click',()=>showModal('detailsSheet'));
+    $('rewardsOpen').addEventListener('click',()=>showModal('rewardsModal'));
+    $('parkingBack').addEventListener('click',()=>showScreen('academy'));
+    document.querySelectorAll('.bottom-sheet .sheet-grip').forEach(grip=>{
+      let startY = null;
+      grip.addEventListener('pointerdown',e=>{startY=e.clientY;grip.setPointerCapture(e.pointerId);});
+      grip.addEventListener('pointerup',e=>{if(startY!==null&&e.clientY-startY>65)closeModal(grip.closest('.modal-backdrop').id);startY=null;});
+      grip.addEventListener('pointercancel',()=>{startY=null;});
+    });
     $('soundToggle').addEventListener('click',()=>setSound(!soundOn));
     $('driveBeltButton').addEventListener('click',()=>{drive.belt=!drive.belt;playSound('belt');notify(drive.belt?'Seatbelt clicked! Great job.':'Seatbelt off — buckle up before you drive.');if(drive.belt)complete('belt');updateDriveUI();});
     $('driveStartButton').addEventListener('click',()=>doGarageAction('engine'));
@@ -878,7 +950,7 @@
     $('lessonTry').addEventListener('click',()=>{const step=lessons[selectedLesson];showScreen(step.target);if(step.event==='fob')showModal('fobModal');speakLesson(step);notify(step.hint,3500);});
     $('academyToLicence').addEventListener('click',()=>showScreen('licence'));
     $('licenceGoAcademy').addEventListener('click',()=>showScreen('academy'));
-    $('rewardsAcademy').addEventListener('click',()=>showScreen('academy'));
+    $('rewardsAcademy').addEventListener('click',()=>{closeModal('rewardsModal');showScreen('academy');});
     $('photoButton').addEventListener('click',()=>{showModal('photoModal');$('photoPreview').hidden=true;$('cameraPlaceholder').hidden=false;});
     $('startCamera').addEventListener('click',startCamera);
     $('capturePhoto').addEventListener('click',()=>{

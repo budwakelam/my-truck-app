@@ -1,55 +1,71 @@
 # My Truck — Addy & Lexie
 
-A premium dark, mobile-friendly pretend automotive app for the real red **24RAM1500 / iYofe licensed Ram 1500 RHO ride-on toy**. This project lives entirely in the existing **girls-ram-page/** folder; everything uses relative URLs.
+A near-black, phone-first pretend truck app for the red **24RAM1500 / iYofe licensed Ram 1500 RHO ride-on toy**. The application remains in `girls-ram-page/` and uses relative paths. Its controls are simulations — **this app does not connect to or operate the physical toy truck**.
 
-**Current status:** Version 1 has a complete frontend. All controls are simulated and **do not control or connect to the physical truck**.
+## Running the app
 
-## Open the app
+Serve the existing repository root with any static server, for example:
 
-Serve this folder as a static website. From the repository root, you can run:
+```bash
+python -m http.server 8080
+```
 
-    python -m http.server 8080
+Visit `http://localhost:8080/girls-ram-page/`. HTTPS/localhost is required for optional camera access and service-worker features. There are no build tools, packages, accounts, backend or API keys.
 
-Then visit **http://localhost:8080/girls-ram-page/**. Opening the HTML directly in a browser works for most features but lacks some browser features (service worker, camera in some browsers). A secure HTTPS site or localhost is recommended.
+## App layout
 
-No Node, framework, package manager, backend, accounts, analytics or API keys are required. The app can be installed to a supported mobile browser's home screen after visiting a hosted HTTPS URL.
+The **entire application is one viewport high** (`100dvh`). There is a slim header, one active screen, and a persistent five-tab bar. The body and screens do not vertically scroll; extra information is opened inside accessible bottom sheets or dialogs.
 
-## What it does
+| Tab | What it contains |
+| --- | --- |
+| **Garage** | A full-bleed showroom lit by a subtle spotlight. Drag left or right on the truck to rotate through all 16 original frames. Engine, lights, lock, doors and tailgate controls sit in a minimal dock. An information button opens the **Details** sheet with the original close-up photographs. **Key Fob** opens the adult-style fob in a bottom sheet with lock, unlock, remote-start and panic; horn and music controls are also there. |
+| **Drive** | The original touch-and-hold/keyboard driving challenge, cones, speedometer, distance and seatbelt/start sequence; the game mechanics are unchanged. |
+| **Fun** | The original rub-to-clean truck wash only. |
+| **Academy** | Six control lessons, **Start, Lights, Doors, Seatbelt, Drive, Park**, with the existing optional spoken hints. Parking is reached from its Academy lesson; there is no Park tab. |
+| **Licence** | The existing novelty Williams Lake Junior Driver's Licence, separate driver profiles, in-browser photo, PNG save, and an **Achievements** sheet. |
 
-- **Garage:** 16-frame swipe/drag/arrow-key view of the actual red truck. Real transparent PNG images, headlights overlay, doors-open and tailgate-down shots; virtual engine, lock, lights, horn, music and key fob. A close-up tour uses the real photos of the wheel, dashboard, seats, tires, pedals, badge and driver's view.
-- **Drive:** keyboard or touch-and-hold acceleration, braking and steering, seatbelt/start safety sequence, traffic cones, speedometer, distance and a 300-metre clean-drive challenge.
-- **Park:** overhead truck, forward/reverse, steering, brake-to-park, parking streak, optional easier parking geometry. Includes a required reverse-gear practice step in the 12-part academy.
-- **Fun:** washable/muddy truck mini-game, simulated parent remote moving a truck in a practice lot, plus open-road, off-road, night and Christmas driving scenes.
-- **Academy:** 12 no-fail mini-lessons following the major truck controls and driving actions. A browser read-aloud option provides spoken guidance. Free replay is allowed.
-- **Licence:** personalized **novelty** Junior Driver's Licence for **Addelyn Wood (Addy)** or **Alexis Wood (Lexie)**, shown as an earned garage wallet card. A camera or uploaded photo can be added. Export a PNG. The generated blank licence artwork is available as a reference.
-- **Profiles:** completely independent in-browser progress for Addy and Lexie using localStorage. No server upload or photo collection.
+The truck viewer uses the existing `generated/spin-01` through `spin-16` files. Doors animate around to the driver-side view and crossfade to `generated/doors-open.png`; the tailgate animates to the back and crossfades to `generated/tailgate-down.png`. Returning closes and rotates the vehicle back to the prior angle. Headlight glow fades in and out, and lock/unlock flashes the truck lights. No original images were removed or replaced.
+
+The previous Garage promo card, spec chips, close-up strip, standalone remote play area and seasonal scene choices are no longer present in the visible UI.
+
+## Profiles and saved progress
+
+Two independent profiles remain: **Addy** and **Lexie**. Progress and licence photos remain private to the current browser. The existing storage key **`my-truck-v2`** and per-profile fields are retained:
+
+```json
+{
+  "addy": {"completed": [], "distance": 0, "parks": 0, "streak": 0, "unlockedAt": null, "photo": null},
+  "lexie": {"completed": [], "distance": 0, "parks": 0, "streak": 0, "unlockedAt": null, "photo": null},
+  "active": "addy",
+  "soundOn": true
+}
+```
+
+A once-only, backward-compatible root marker `academySchema: "six-controls-v1"` indicates that the old 12 lesson indices have been mapped to the new six. Previous completed lessons are credited where they correspond to a surviving control; already-earned licences remain unlocked. Distance, parking counts, streaks, photos and unlock dates are not reset. All new completion indices are 0–5.
 
 ## Source map
 
-- \`index.html\` — six-screen accessible responsive app and modals
-- \`styles.css\` — pure-black premium automotive design, desktop and mobile styles
-- \`app.js\` — truck states, spin frames, 2 Canvas games, wash, remote, badges, progress, spoken guidance, photo capture and licence PNG export
-- \`manifest.webmanifest\` and \`icon.svg\` — installable app metadata and scalable icon
-- \`sw.js\` — optional service-worker offline shell and viewed-image caching
-- \`generated/\` — uploaded image output for the red truck, 360 sequence, fob, overhead, novelty licence, feature states
-- \`assets/\` — factory and photo reference collection, unchanged
-- \`audio/RECORDING-GUIDE.md\` — requested recording names, priority and recording tips
+- `index.html` — five tabs, the internal parking lesson view, sheets and dialogs
+- `styles.css` — original styles plus fixed-viewport showroom and mobile presentation overrides
+- `app.js` — original Drive, Park, wash, licence and audio features; upgraded viewer transitions and six-step academy logic
+- `generated/` — existing truck, 16-frame rotation, fob, door, tailgate and licence artwork, untouched
+- `assets/` — existing photo reference collection, untouched
+- `manifest.webmanifest`, `icon.svg`, `sw.js` — unchanged install/offline infrastructure
+- `audio/RECORDING-GUIDE.md` — optional future recordings and filenames
 
-## Audio behavior
+## Sound
 
-An audio system is wired in already. Add MP3 recordings into \`girls-ram-page/audio/\` using the exact names in \`audio/RECORDING-GUIDE.md\`. When those files are missing, the app uses simple browser-generated cue sounds; it does **not** ship with counterfeit truck engine or copyrighted music. The toggle in the header turns game audio on and off; guided spoken lesson hints use the browser's own voices.
+No MP3 audio files are shipped. The existing Web Audio generated cues play when no recording is installed. The header sound toggle and browser read-aloud lesson option are unchanged. The optional MP3 naming guide is still in `audio/RECORDING-GUIDE.md`.
 
-## Testing and deployment notes
+## Testing checklist
 
-Test on a phone, tablet and desktop browser. Most touch driving controls are **press and hold** (not tap). Browser keyboard: **W/↑** gas, **S/↓** brake, **A/←** left, **D/→** right. Camera access must be granted on HTTPS/localhost and is optional.
+1. Open the app on a 320–480 px phone viewport and in landscape; confirm the header, stage/game, and five tabs fit within the device height without a scrolling page.
+2. Drag the truck through its sixteen angles; use left/right arrows while the truck is keyboard-focused.
+3. Toggle Lights, Doors, Tailgate and Lock/Unlock repeatedly and confirm smooth transitions and feedback; operate the fob from its sheet.
+4. Open Details, select a close-up, dismiss sheets by tapping outside, the close button, or swiping down on the grip.
+5. Test Drive gas/brake/steering and the Park challenge through its Academy lesson, including touch-and-hold input.
+6. Complete all six lessons on a new profile, confirm Licence unlock and PNG export, and choose/photograph a licence picture if desired.
+7. Test an existing `my-truck-v2` profile with old progress, change profiles, reload, and verify no achievements, photos or distance values are lost.
+8. Test offline reload after the app has been installed or visited online once.
 
-Photos and academy progress are stored on **that browser/device only**. Clearing site data will delete them. Driver's licences are just fun children's cards, not real ID. The date on the garage delivery label reflects the estimated Friday, December 11, 2026 arrival, not a confirmed gift reveal time.
-
-For best 360 quality, all sixteen images should be aligned and scaled similarly. They currently use the exact uploaded generated set. The other red state shots and reference photos are intentionally not redrawn.
-
-## Future enhancements if desired
-
-- More car-wash foam, decorations and winter missions
-- Additional mini-games (traffic signs, a pretend navigation map)
-- Optional child-friendly narration recorded by family
-- Cloud backup only if knowingly chosen by the family (current default is private/local)
+The delivery chip refers to the **estimated Friday, December 11, 2026** arrival, not a guaranteed reveal time. Clearing browser/site data removes private local progress.
