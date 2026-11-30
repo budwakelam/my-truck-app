@@ -36,7 +36,7 @@
   };
   const soundFiles = {
     lock: 'lock.mp3', unlock: 'unlock.mp3', start: 'engine-start.mp3',
-    stop: 'engine-stop.mp3', idle: 'engine-idle.mp3',
+    stop: 'engine-stop.mp3', idle: 'engine-idle.mp3', rev: 'rev.mp3',
     horn: 'horn.mp3', doors: 'doors.mp3', tailgate: 'tailgate.mp3',
     lights: 'lights.mp3', fob: 'key-fob.mp3', music: 'music-loop.mp3',
     belt: 'seatbelt.mp3', drive: 'drive.mp3', brake: 'brake.mp3',
@@ -67,6 +67,7 @@
   let stream = null;
   let photoPending = null;
   const held = { gas: false, brake: false, left: false, right: false };
+  let revAt = 0;
   const CAR = new Image();
   CAR.src = ROOT + 'overhead.png';
 
@@ -718,7 +719,7 @@
   function bindHold() {
     document.querySelectorAll('[data-hold]').forEach(btn=>{
       const key=btn.dataset.hold;
-      btn.addEventListener('pointerdown',e=>{e.preventDefault();held[key]=true;btn.classList.add('held');btn.setPointerCapture(e.pointerId);});
+      btn.addEventListener('pointerdown',e=>{e.preventDefault();held[key]=true;btn.classList.add('held');btn.setPointerCapture(e.pointerId);if(key==='gas'&&currentScreen==='drive'&&garage.engine){const now=performance.now();if(now-revAt>3000){revAt=now;playSound('rev');}}});
       const up=()=>{held[key]=false;btn.classList.remove('held');if(key==='brake'){if(currentScreen==='drive'&&drive.moved) {playSound('brake');complete('brake');}if(currentScreen==='parking')checkParking();}};
       btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',()=>{held[key]=false;btn.classList.remove('held');});
     });
