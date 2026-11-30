@@ -104,3 +104,45 @@ button,input,select,textarea{font-family:inherit}
 .wash-tip{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font:800 10px 'Manrope',system-ui,sans-serif;letter-spacing:.18em;color:#9fb0c3;pointer-events:none}
 .wash-again{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);border:0;border-radius:99px;padding:13px 22px;background:#f7f8fa;color:#0b0d10;font:800 11px 'Manrope',system-ui,sans-serif;letter-spacing:.12em}
 .wash-again[hidden]{display:none}
+/* ===== Luxury black garage ===== */
+body,.app-shell{background:#000}
+.topbar{background:#000!important;border-color:#ffffff0d!important}
+.bottom-nav{background:#0a0a0b!important;border-color:#ffffff0f!important}
+#garage .showroom-shell{background:radial-gradient(ellipse 80% 55% at 50% 0%,#24262b 0%,#0c0d0f 45%,#000 80%)!important}
+#garage .stage-glow{background:radial-gradient(ellipse 40% 55% at 50% 10%,rgba(255,255,255,.10),transparent 80%)!important}
+#garage .truck-stage:after{content:"";position:absolute;left:0;right:0;top:var(--wheel-floor,70%);bottom:0;z-index:0;pointer-events:none;background:linear-gradient(#ffffff08,transparent 60%);border-top:1px solid #ffffff0a}
+#garage .truck-stage>img{-webkit-box-reflect:below -6px linear-gradient(transparent 72%,rgba(255,255,255,.16))}
+#garage .garage-control-dock{background:#000!important;border-top:1px solid #ffffff0d!important}
+#garage .quick-control{background:linear-gradient(180deg,#141518,#0b0c0e)!important;border:1px solid #ffffff12!important;color:#e9ebee!important}
+#garage .quick-control.active{background:linear-gradient(180deg,#22252b,#15171b)!important;border-color:#ffffff55!important;box-shadow:0 0 18px #ffffff14,inset 0 1px 0 #ffffff22}
+#garage .quick-control.active .quick-icon{color:#fff;text-shadow:0 0 10px #ffffffaa}
+.view-toggle{background:#0b0b0d;border-color:#ffffff12}
+/* Headlights throw light onto the floor in front of the truck */
+.light-rig{mix-blend-mode:screen;overflow:visible}
+.light-rig .beam,.light-rig .pool{position:absolute;inset:0;opacity:0;transition:opacity .35s ease;pointer-events:none}
+.light-rig.lit .beam,.light-rig.lit .pool{opacity:1}
+.light-rig.front .b1{clip-path:polygon(7% 50%,10% 55%,40% 112%,-22% 108%);background:linear-gradient(170deg,rgba(255,250,225,.75),rgba(255,248,215,.18) 55%,transparent 85%);filter:blur(7px)}
+.light-rig.front .b2{clip-path:polygon(57% 54%,63% 59%,88% 116%,22% 116%);background:linear-gradient(185deg,rgba(255,250,225,.75),rgba(255,248,215,.18) 55%,transparent 85%);filter:blur(7px)}
+.light-rig.front .pool{background:radial-gradient(ellipse 48% 13% at 32% 104%,rgba(255,247,210,.6),rgba(255,247,210,.18) 55%,transparent 80%)}
+.light-rig.rear .b1,.light-rig.rear .b2{display:none}
+.light-rig.rear .pool{background:radial-gradient(ellipse 30% 10% at 84% 99%,rgba(255,40,60,.55),transparent 75%),radial-gradient(circle at 68% 43%,rgba(255,40,60,.35),transparent 7%),radial-gradient(circle at 96% 42%,rgba(255,40,60,.35),transparent 6%)}
+/* ===== Home-screen (standalone) safe areas ===== */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;background:#000}
+.app-shell{height:100dvh!important;background:#000!important;border:0!important;box-shadow:none!important}
+.topbar{padding-top:var(--sat)!important;height:calc(64px + var(--sat))!important;box-sizing:border-box}
+.bottom-nav{position:relative!important;bottom:auto!important;margin:0!important;border-radius:0!important;border-width:1px 0 0!important;padding:6px 6px max(6px,var(--sab))!important;box-shadow:none!important;flex:none}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.footer{display:none!important}
+/* cockpit and wash stage fill whatever is left between header and tabs */
+.cockpit{height:calc(100dvh - 64px - var(--sat) - 72px - var(--sab) - 80px)!important;min-height:330px}
+.wash-stage2{height:calc(100dvh - 64px - var(--sat) - 72px - var(--sab) - 30px)!important}
+/* ===== Academy & licence: same black luxury look ===== */
+#academy .panel,#licence .panel{background:linear-gradient(180deg,#111214,#0a0a0b)!important;border:1px solid #ffffff10!important;box-shadow:none!important}
+#academy .page-heading h1 em,#licence .page-heading h1 em{color:#fff!important}
+#academy .primary-button,#licence .primary-button{background:#f7f8fa!important;color:#0b0d10!important;border:0!important}
+#academy .lesson-card{background:#0d0e10!important;border:1px solid #ffffff12!important}
+#academy .lesson-card.selected{border-color:#ffffffaa!important;background:#17181b!important}
+#academy .lesson-card.complete{border-color:#7cf0b866!important}
+#academy .eyebrow,#academy .micro{color:#8b9099!important}
+#academy .text-button,#licence .text-button{color:#d8dbe0!important}

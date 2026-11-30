@@ -1061,7 +1061,11 @@
   function updateLightRig() {
     const rig = $('lightRig'), stage = $('truckStage');
     if (!rig) return;
-    rig.hidden = true; stage.classList.toggle('engine-on',garage.engine); return;
+    stage.classList.toggle('engine-on',garage.engine);
+    const lit = (garage.lights || lightFlash) && !(spin === 0 && garage.doors);
+    rig.hidden = false; rig.className = 'light-rig ' + (spin === 0 ? 'front' : 'rear') + (lit ? ' lit' : '');
+    if (!rig.firstChild) rig.innerHTML = '<i class="beam b1"></i><i class="beam b2"></i><i class="pool"></i>';
+    return;
     if (rigFrame !== spin) {
       rigFrame = spin;
       const f = LAMPS[spin] || {};
@@ -1169,9 +1173,9 @@
   const COACH = [
     { at:'power', say:'Press the red power button to turn on your truck.', done:() => garage.engine },
     { at:'shifter', say:'Push the shifter UP to D. D means drive forward.', done:() => cab.gear === 'D' },
-    { at:'pedal', say:'Press and hold the pedal to drive.', done:() => cab.dist > .12 },
+    { at:'pedal', say:'Press and hold the pedal to drive.', done:() => cab.odo > .1 },
     { at:'wheel', say:'Turn the steering wheel to stay on the road.', done:() => cab.steered > 1.2 },
-    { at:'pedal', say:'Let go of the pedal to stop. Good drivers stop gently!', done:() => cab.speed === 0 && cab.dist > .6 },
+    { at:'pedal', say:'Let go of the pedal to stop. Good drivers stop gently!', done:() => cab.speed === 0 && cab.odo > .35 },
     { at:'light', say:'Flip the light switch to turn on your lights.', done:() => garage.lights },
     { at:'speed', say:'This switch picks HIGH speed or LOW speed. Try it!', done:() => cab.hiTouched },
     { at:'radio', say:'Tap the radio to play some music.', done:() => radio.on },
@@ -1273,12 +1277,20 @@
       x.fillStyle = '#5b3a22'; x.fillRect(xx - sz * .08,yy - sz * .5,sz * .16,sz * .5);
       x.fillStyle = night ? '#163a26' : '#2f8f46'; x.beginPath(); x.moveTo(xx,yy - sz * 2); x.lineTo(xx - sz * .7,yy - sz * .4); x.lineTo(xx + sz * .7,yy - sz * .4); x.fill();
     }
-    if (night && garage.lights) {
-      const bg = x.createLinearGradient(0,by,0,hz); bg.addColorStop(0,'#fff6c860'); bg.addColorStop(1,'#fff6c800');
-      x.fillStyle = bg; x.beginPath(); x.moveTo(cx - w * .25,by); x.lineTo(cx - w * .1,hz + 4); x.lineTo(cx + w * .1,hz + 4); x.lineTo(cx + w * .25,by); x.fill();
+    if (garage.lights) {
+      x.save(); x.globalCompositeOperation = 'lighter';
+      const fx = centre(.35), fy = hz + (by - hz) * .35 * .35;
+      for (const side of [-1,1]) {
+        const bx = cx + side * w * .16, bg = x.createLinearGradient(0,by,0,hz);
+        bg.addColorStop(0,'#fff4c870'); bg.addColorStop(.6,'#fff4c838'); bg.addColorStop(1,'#fff4c800');
+        x.fillStyle = bg; x.beginPath(); x.moveTo(bx - w * .1,by); x.lineTo(fx + side * w * .02 - w * .09,hz + 3); x.lineTo(fx + side * w * .02 + w * .09,hz + 3); x.lineTo(bx + w * .1,by); x.fill();
+      }
+      const pool = x.createRadialGradient(fx,fy + (by - fy) * .5,4,fx,fy + (by - fy) * .5,w * .45);
+      pool.addColorStop(0,'#fff6d055'); pool.addColorStop(1,'#fff6d000');
+      x.fillStyle = pool; x.fillRect(0,hz,w,by - hz); x.restore();
     }
     const steer = clamp(cab.angle / 180,-1.5,1.5);
-    cab.lat = clamp(cab.lat + (steer * .55 - curve * .5) * cab.speed * dt * (cab.gear === 'R' ? -1 : 1),-1.2,1.2);
+    cab.lat = clamp(cab.lat + (steer * 1.6 - curve * .9) * cab.speed * dt * (cab.gear === 'R' ? -1 : 1),-1.2,1.2);
     const off = Math.abs(cab.lat) > .55;
     if (off && cab.speed > .15) {
       cab.speed *= 1 - dt * .9;
@@ -1294,14 +1306,14 @@
     if (cv.width !== Math.round(m.w * dpr) || cv.height !== Math.round(m.h * dpr)) { cv.width = Math.round(m.w * dpr); cv.height = Math.round(m.h * dpr); placeHotspots(); }
     const x = cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0);
     cab.t += dt;
-    const max = cab.gear === 'R' ? .45 : cab.hi ? 1 : .6;
+    const max = cab.gear === 'R' ? .12 : cab.hi ? .34 : .2;
     const moving = !parked && garage.engine && cab.gear !== 'N' && cab.gas;
     cab.rev += ((parked && garage.engine && cab.gas ? 1 : 0) - cab.rev) * Math.min(1,dt * (cab.gas ? 2.5 : 1.8));
-    if (!parked && cab.dist > .3) complete('drive');
+    if (!parked && cab.odo > .25) complete('drive');
     if (!parked && cab.steered > 1.2) complete('steer');
     cab.speed += ((moving ? max : 0) - cab.speed) * Math.min(1,dt * (moving ? .8 : 1.6));
-    if (cab.speed < .01) cab.speed = 0;
-    cab.dist += cab.speed * dt;
+    if (!moving && cab.speed < .005) cab.speed = 0;
+    cab.dist += cab.speed * dt * (cab.gear === 'R' ? -1 : 1); cab.odo = (cab.odo || 0) + cab.speed * dt;
     cab.lat; if (!cab.drag) cab.angle += (0 - cab.angle) * Math.min(1,dt * 1.6);
     setDriveSound(parked ? cab.rev * .9 : cab.speed);
     if (cab.gear === 'R' && garage.engine && (cab.beepT -= dt) < 0) { cab.beepT = .8; playSound('beep'); }
@@ -1349,7 +1361,7 @@
       x.fillStyle = '#ffffffcc'; x.font = `800 ${Math.max(8,14 * sc)}px Manrope, system-ui, sans-serif`; x.fillText(cab.rev > .5 ? 'VROOM!' : 'PRESS THE PEDAL TO REV',hx + 30 * sc,hy + 26 * sc);
       if (radio.on) { x.fillStyle = '#ffd166'; x.fillText('♪ ' + radio.current().name,hx + 30 * sc,hy - 28 * sc); }
     } else if (garage.engine) {
-      const [hx,hy] = P(CAB.hud.x,CAB.hud.y), kmh = Math.round(cab.speed * (cab.hi ? 7 : 4));
+      const [hx,hy] = P(CAB.hud.x,CAB.hud.y), kmh = Math.round(cab.speed * 20);
       x.textAlign = 'center'; x.textBaseline = 'middle';
       x.fillStyle = '#ffffffe6'; x.font = `800 ${Math.max(16,44 * sc)}px Manrope, system-ui, sans-serif`; x.fillText(String(kmh),hx,hy - 4 * sc);
       x.font = `800 ${Math.max(8,16 * sc)}px Manrope, system-ui, sans-serif`;
@@ -1384,61 +1396,72 @@
     notify({R:'R — Reverse. Beep beep, look behind you!',N:'N — Neutral. The truck is resting.',D:'D — Drive. Press the pedal to go!'}[gear]);
   }
   function initCabin() {
+    window.__cab = cab;
     loadCabin();
     const cock = $('cockpit');
-    const act = (k,e) => {
+    const act = (k,cx) => {
       if (k === 'power') { doGarageAction('engine'); if (!garage.engine) { if (cab.gear !== 'N') { cab.prevGear = cab.gear; cab.gear = 'N'; cab.fade = 0; } cab.gas = false; if (radio.on) toggleRadio(false); } }
       else if (k === 'light') doGarageAction('lights');
-      else if (k === 'speed') { if (!garage.engine) { notify('Press the red power button first!'); return; } cab.hi = !cab.hi; cab.hiTouched = true; playSound('click'); notify(cab.hi ? 'HIGH — faster! Hold on tight.' : 'LOW — nice and gentle.'); }
+      else if (k === 'speed') { if (!garage.engine) { notify('Press the red power button first!'); return; } cab.hi = !cab.hi; cab.hiTouched = true; playSound('click'); notify(cab.hi ? 'HIGH — a little faster!' : 'LOW — nice and gentle.'); }
       else if (k === 'radio') { if (!garage.engine) { notify('Turn on the truck to play the radio'); return; } toggleRadio(); }
       else if (k === 'radioBtns') {
         if (!garage.engine) { notify('Turn on the truck to play the radio'); return; }
-        const r = e.currentTarget.getBoundingClientRect(), i = clamp(Math.floor((e.clientX - r.left) / r.width * 5),0,4);
+        const r = cock.querySelector('[data-cab="radioBtns"]').getBoundingClientRect(), i = clamp(Math.floor((cx - r.left) / r.width * 5),0,4);
         if (i === 0) radio.tune(-1); else if (i === 2 || i === 3) radio.tune(1); else toggleRadio();
       }
       else if (k === 'horn') { cab.honked = true; doGarageAction('horn'); }
     };
+    const gas = on => { cab.gas = on;
+      if (!on) return;
+      if (!garage.engine) notify('Press the red power button first!');
+      else if (cab.gear === 'N' && currentScreen === 'drive') notify('Push the shifter UP to D first!');
+      else if (currentScreen === 'cabin') playSound('start'); };
+    const pickGear = (el,y) => { const r = el.getBoundingClientRect(), f = (y - r.top) / r.height; setGear(f < .38 ? 'D' : f > .62 ? 'R' : 'N'); };
+    const wheelHit = (x,y) => { const r = cock.getBoundingClientRect(), m = cabMap(), [cx,cy] = toScreen(CAB.wheel.x,CAB.wheel.y,m); const dx = x - r.left - cx, dy = y - r.top - cy; return { dx, dy, d: Math.hypot(dx,dy), R: CAB.wheel.r * m.sc, H: CAB.horn.r * m.sc }; };
+    // Every finger is tracked on its own, so a child can hold the pedal and turn the wheel at the same time.
+    const fingers = new Map();
+    const start = (id,x,y) => {
+      const el = document.elementFromPoint(x,y), spot = el && el.closest && el.closest('[data-cab]'), k = spot && spot.dataset.cab;
+      if (k === 'pedal') { fingers.set(id,{k}); gas(true); return; }
+      if (k === 'shifter') { fingers.set(id,{k,el:spot}); pickGear(spot,y); return; }
+      const h = wheelHit(x,y);
+      if (h.d <= h.R * 1.15 && (!k || k === 'horn')) { fingers.set(id,{k:'wheel',last:Math.atan2(h.dy,h.dx),hub:h.d < h.H,moved:false}); return; }
+      if (k) fingers.set(id,{k,tap:true,x,y});
+    };
+    const move = (id,x,y) => {
+      const f = fingers.get(id); if (!f) return;
+      if (f.k === 'shifter') pickGear(f.el,y);
+      else if (f.k === 'wheel') {
+        const h = wheelHit(x,y); if (h.d < 12) return;
+        const a = Math.atan2(h.dy,h.dx); let d = a - f.last;
+        if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+        f.last = a; if (Math.abs(d) > .02) f.moved = true;
+        cab.angle = clamp(cab.angle + d * 180 / Math.PI,-300,300);
+        if (cab.speed > 0) cab.steered += Math.abs(d);
+      }
+    };
+    const end = (id,x,y,cancel) => {
+      const f = fingers.get(id); if (!f) return; fingers.delete(id);
+      if (f.k === 'pedal') { if (![...fingers.values()].some(o => o.k === 'pedal')) gas(false); }
+      else if (!cancel && f.k === 'wheel' && f.hub && !f.moved) act('horn');
+      else if (!cancel && f.tap && Math.hypot(x - f.x,y - f.y) < 24) act(f.k,x);
+      cab.drag = [...fingers.values()].some(o => o.k === 'wheel') || null;
+    };
+    const opts = { passive:false };
+    cock.addEventListener('touchstart',e => { if (e.target.closest('#cabCoach')) return; e.preventDefault(); primeAudio(); for (const t of e.changedTouches) start(t.identifier,t.clientX,t.clientY); cab.drag = [...fingers.values()].some(o => o.k === 'wheel') || null; },opts);
+    cock.addEventListener('touchmove',e => { e.preventDefault(); for (const t of e.changedTouches) move(t.identifier,t.clientX,t.clientY); },opts);
+    cock.addEventListener('touchend',e => { for (const t of e.changedTouches) end(t.identifier,t.clientX,t.clientY,false); },opts);
+    cock.addEventListener('touchcancel',e => { for (const t of e.changedTouches) end(t.identifier,0,0,true); },opts);
+    // mouse / pen (computers)
+    cock.addEventListener('pointerdown',e => { if (e.pointerType === 'touch' || e.target.closest('#cabCoach')) return; e.preventDefault(); cock.setPointerCapture?.(e.pointerId); start('p' + e.pointerId,e.clientX,e.clientY); cab.drag = [...fingers.values()].some(o => o.k === 'wheel') || null; });
+    cock.addEventListener('pointermove',e => { if (e.pointerType !== 'touch') move('p' + e.pointerId,e.clientX,e.clientY); });
+    cock.addEventListener('pointerup',e => { if (e.pointerType !== 'touch') end('p' + e.pointerId,e.clientX,e.clientY,false); });
+    cock.addEventListener('pointercancel',e => { if (e.pointerType !== 'touch') end('p' + e.pointerId,0,0,true); });
+    // keyboard users still get every control
     document.querySelectorAll('[data-cab]').forEach(b => {
       const k = b.dataset.cab;
-      if (k === 'pedal') {
-        const hold = on => e => { e.preventDefault(); cab.gas = on;
-          if (on && !garage.engine) notify('Press the red power button first!');
-          else if (on && cab.gear === 'N' && currentScreen === 'drive') notify('Push the shifter UP to D first!');
-          else if (on && currentScreen === 'cabin') playSound('start'); };
-        b.addEventListener('pointerdown',hold(true)); ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev,hold(false)));
-        return;
-      }
-      if (k === 'shifter') {
-        const pick = e => { const r = b.getBoundingClientRect(), f = (e.clientY - r.top) / r.height; setGear(f < .38 ? 'D' : f > .62 ? 'R' : 'N'); };
-        b.addEventListener('pointerdown',e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.dragging = true; pick(e); });
-        b.addEventListener('pointermove',e => { if (b.dragging) pick(e); });
-        b.addEventListener('pointerup',() => b.dragging = false);
-        b.addEventListener('keydown',e => { const c = GEARS.indexOf(cab.gear); if (e.key === 'ArrowUp') setGear(GEARS[Math.max(0,c - 1)]); if (e.key === 'ArrowDown') setGear(GEARS[Math.min(2,c + 1)]); });
-        return;
-      }
-      if (k === 'horn') { b.addEventListener('click',e => { if (e.detail === 0) act(k,e); }); return; }
-      b.addEventListener('click',e => act(k,e));
+      b.addEventListener('click',e => { if (e.detail !== 0) return; if (k === 'pedal') { gas(true); setTimeout(() => gas(false),900); } else if (k === 'shifter') setGear(GEARS[(GEARS.indexOf(cab.gear) + 1) % 3]); else act(k,b.getBoundingClientRect().left + 4); });
     });
-    // steering: drag the rim or spokes; a tap in the middle honks
-    const hit = e => { const r = cock.getBoundingClientRect(), m = cabMap(), [cx,cy] = toScreen(CAB.wheel.x,CAB.wheel.y,m); const dx = e.clientX - r.left - cx, dy = e.clientY - r.top - cy; return { dx, dy, d: Math.hypot(dx,dy), R: CAB.wheel.r * m.sc, H: CAB.horn.r * m.sc }; };
-    cock.addEventListener('pointerdown',e => {
-      if (e.target.closest('[data-cab]:not([data-cab="horn"])')) return;
-      const h = hit(e); if (h.d > h.R * 1.15) return;
-      e.preventDefault();
-      cab.drag = { last: Math.atan2(h.dy,h.dx), id: e.pointerId, hub: h.d < h.H }; cab.dragMoved = false;
-      cock.setPointerCapture?.(e.pointerId);
-    });
-    cock.addEventListener('pointermove',e => {
-      if (!cab.drag || e.pointerId !== cab.drag.id) return;
-      const h = hit(e); if (h.d < 10) return;
-      const a = Math.atan2(h.dy,h.dx); let d = a - cab.drag.last;
-      if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
-      cab.drag.last = a; if (Math.abs(d) > .02) cab.dragMoved = true;
-      cab.angle = clamp(cab.angle + d * 180 / Math.PI,-300,300);
-      if (cab.speed > 0) cab.steered += Math.abs(d);
-    });
-    const end = e => { if (cab.drag) { if (e.type === 'pointerup' && cab.drag.hub && !cab.dragMoved) act('horn',e); cab.drag = null; } };
-    cock.addEventListener('pointerup',end); cock.addEventListener('pointercancel',end);
     $('cabCoach').addEventListener('click',() => { if (cab.coachDone) { cab.coachDone = false; cab.coach = 0; } showCoach(true); });
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(placeHotspots).observe(cock);
     document.querySelectorAll('[data-drive-mode]').forEach(b => b.addEventListener('click',() => setDriveMode(b.dataset.driveMode)));
@@ -1461,15 +1484,20 @@
   function drawShowroom(x,m,floorY) {
     // Parked in a bright showroom: wall, spotlights, shiny floor
     const w = m.w, h = m.h, g = x.createLinearGradient(0,0,0,floorY);
-    g.addColorStop(0,garage.lights ? '#1a1d24' : '#2a2e36'); g.addColorStop(1,garage.lights ? '#2b2f38' : '#4a505b');
+    g.addColorStop(0,'#050506'); g.addColorStop(1,'#141518');
     x.fillStyle = g; x.fillRect(0,0,w,floorY);
-    for (let i = 0; i < 5; i++) { const sx = w * (.1 + i * .2), sg = x.createRadialGradient(sx,0,2,sx,0,w * .22); sg.addColorStop(0,'#ffffff55'); sg.addColorStop(1,'#ffffff00'); x.fillStyle = sg; x.fillRect(sx - w * .22,0,w * .44,w * .22); }
-    x.fillStyle = '#ffffff10'; for (let i = 1; i < 6; i++) x.fillRect(0,floorY * i / 6,w,1);
-    x.fillStyle = '#e33237'; x.font = `800 ${Math.max(10,w * .035)}px Manrope, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let i = 0; i < 5; i++) { const sx = w * (.1 + i * .2), sg = x.createRadialGradient(sx,0,2,sx,0,w * .22); sg.addColorStop(0,'#ffffff30'); sg.addColorStop(1,'#ffffff00'); x.fillStyle = sg; x.fillRect(sx - w * .22,0,w * .44,w * .22); }
+    
+    x.fillStyle = '#ffffff40'; x.font = `800 ${Math.max(10,w * .03)}px Manrope, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText('ADDY & LEXIE\'S GARAGE',w / 2,floorY * .55);
-    const fg = x.createLinearGradient(0,floorY,0,h); fg.addColorStop(0,'#3a3f48'); fg.addColorStop(1,'#15171b');
+    const fg = x.createLinearGradient(0,floorY,0,h); fg.addColorStop(0,'#1c1d21'); fg.addColorStop(1,'#060607');
     x.fillStyle = fg; x.fillRect(0,floorY,w,h - floorY);
-    if (garage.lights) { const bg = x.createRadialGradient(w / 2,floorY,4,w / 2,floorY,w * .45); bg.addColorStop(0,'#fff3c066'); bg.addColorStop(1,'#fff3c000'); x.fillStyle = bg; x.fillRect(0,0,w,h); }
+    if (garage.lights) {
+      x.save(); x.globalCompositeOperation = 'lighter';
+      const bg = x.createRadialGradient(w / 2,floorY * .55,4,w / 2,floorY * .55,w * .5); bg.addColorStop(0,'#fff3c099'); bg.addColorStop(.5,'#fff3c033'); bg.addColorStop(1,'#fff3c000'); x.fillStyle = bg; x.fillRect(0,0,w,h);
+      for (const side of [-1,1]) { x.fillStyle = '#fff3c030'; x.beginPath(); x.moveTo(w / 2 + side * w * .2,floorY + 30); x.lineTo(w / 2 + side * w * .05 - w * .14,floorY * .2); x.lineTo(w / 2 + side * w * .05 + w * .14,floorY * .2); x.fill(); }
+      x.restore();
+    }
     return false;
   }
   function renderShifter() {}
