@@ -1,5 +1,5 @@
 /* Offline-friendly static app. Cache the small app shell and images after they are visited. */
-const VERSION = 'my-truck-shell-v5';
+const VERSION = 'my-truck-shell-v6';
 const MEDIA = 'my-truck-images-v1';
 const SHELL = ['./','./index.html','./styles.css','./magic.css','./app.js','./icon.svg','./manifest.webmanifest'];
 self.addEventListener('install', event => {

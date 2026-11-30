@@ -88,3 +88,19 @@ button,input,select,textarea{font-family:inherit}
 .cockpit .hot-round{border-radius:50%}
 .cab-hint{position:absolute;z-index:4;top:8px;left:8px;right:8px;margin:0 auto;max-width:360px;border:1px solid #7cf0b855;background:#07120ddd;color:#eafff4;font:700 12px/1.35 'DM Sans',system-ui,sans-serif;padding:8px 12px;border-radius:14px;text-align:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 @media (min-width:700px){.cockpit{height:auto;aspect-ratio:1.25}}
+/* Drive + Fun, clean layout */
+#drive{display:flex;flex-direction:column;gap:10px}
+#drive[hidden]{display:none}
+#drive .view-toggle{margin:0 auto}
+.cockpit-slot{display:contents}
+#fun{display:flex;flex-direction:column}
+#fun[hidden]{display:none}
+.wash-stage2{position:relative;height:calc(100svh - 190px);min-height:380px;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#2a3a52 0,#141b26 60%,#0b0f15 100%);border:1px solid #ffffff12}
+.wash-stage2 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+.wash-meter{position:absolute;top:14px;left:16px;right:16px;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.wash-meter span{font:800 12px 'Manrope',system-ui,sans-serif;letter-spacing:.12em;color:#dbe6f3}
+.wash-track2{height:8px;border-radius:9px;background:#ffffff1c;overflow:hidden}
+.wash-track2>div{height:100%;width:0;background:linear-gradient(90deg,#7cc7ff,#7cf0b8);transition:width .25s}
+.wash-tip{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font:800 10px 'Manrope',system-ui,sans-serif;letter-spacing:.18em;color:#9fb0c3;pointer-events:none}
+.wash-again{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);border:0;border-radius:99px;padding:13px 22px;background:#f7f8fa;color:#0b0d10;font:800 11px 'Manrope',system-ui,sans-serif;letter-spacing:.12em}
+.wash-again[hidden]{display:none}

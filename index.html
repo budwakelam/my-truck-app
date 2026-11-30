@@ -63,6 +63,7 @@
       <section id="cabin" class="screen" aria-labelledby="cabinTitle" hidden>
         <h1 id="cabinTitle" class="sr-only">Inside your truck</h1>
         <div class="view-toggle" role="tablist" aria-label="Truck view"><button data-screen="garage" role="tab">OUTSIDE</button><button data-screen="cabin" role="tab">INSIDE</button></div>
+        <div class="cockpit-slot">
         <div class="cockpit" id="cockpit">
           <canvas id="cabinCanvas" aria-label="Your truck's dashboard. Drag the steering wheel to steer."></canvas>
           <button class="hot hot-round" data-cab="horn" aria-label="Horn: middle of the steering wheel"></button>
@@ -75,9 +76,16 @@
           <button class="hot" data-cab="pedal" aria-label="Pedal: press and hold to drive"></button>
           <button class="cab-hint" id="cabCoach" type="button"><span id="cabHint">Let's learn to drive!</span></button>
         </div>
+        </div>
       </section>
 
       <section id="drive" class="screen" aria-labelledby="driveTitle" hidden>
+        <h1 id="driveTitle" class="sr-only">Drive your truck</h1>
+        <div class="view-toggle" role="tablist" aria-label="Drive mode"><button data-drive-mode="lessons" role="tab">LESSONS</button><button data-drive-mode="free" role="tab">FREE PLAY</button></div>
+        <div class="cockpit-slot"></div>
+      </section>
+
+      <section id="driveOld" class="screen" aria-hidden="true" hidden>
         <div class="page-heading"><div><p class="eyebrow"><span class="red-square"></span> THE OPEN ROAD</p><h1 id="driveTitle">Let's go <em>driving.</em></h1><p class="page-subtitle">Buckle up, start your engine and see how far you can go.</p></div><div class="heading-stat"><span>DISTANCE</span><strong><span id="driveDistanceTop">0</span> <small>m</small></strong></div></div>
         <div class="play-layout">
           <div class="panel game-panel">
@@ -100,7 +108,7 @@
         </div>
       </section>
 
-      <section id="parking" class="screen" aria-labelledby="parkingTitle" hidden>
+      <section id="parkingOld" class="screen" aria-hidden="true" hidden>
         <button class="back-link" id="parkingBack" type="button">‹ BACK TO ACADEMY</button>
         <div class="page-heading"><div><p class="eyebrow"><span class="red-square"></span> THE PARKING LOT</p><h1 id="parkingTitle">Nail that <em>parking spot.</em></h1><p class="page-subtitle">Hold LEFT or RIGHT to turn, GO to roll, then STOP inside the red box.</p></div><div class="heading-stat"><span>SUCCESSFUL PARKS</span><strong id="parkingWins">0</strong></div></div>
         <div class="play-layout">
@@ -123,13 +131,12 @@
 
 
       <section id="fun" class="screen" aria-labelledby="funTitle" hidden>
-        <div class="page-heading"><div><p class="eyebrow"><span class="red-square"></span> FUN</p><h1 id="funTitle">Car <em>wash.</em></h1><p class="page-subtitle">Give your red truck a fresh shine.</p></div></div>
-        <div class="fun-layout"><div class="panel wash-panel">
-          <div class="micro">TRUCK DETAILING</div><h2>Make it <span>sparkle.</span></h2><p>Rub away the mud or tap WASH to get your truck clean.</p>
-          <div class="wash-stage" id="washStage" role="group" tabindex="0" aria-label="Car wash. Swipe or press the wash button to clean the truck"><img src="./generated/spin-03-front-three-quarter-driver.png" alt="Your red truck in the car wash" draggable="false"><canvas id="washCanvas" width="600" height="300" aria-hidden="true"></canvas></div>
-          <div class="wash-progress"><span>CLEANLINESS</span><strong id="washPercent">0%</strong></div><div class="wash-track"><div id="washBar"></div></div>
-          <div class="wash-actions"><button class="primary-button" id="washButton">◎ WASH!</button><button class="outline-button" id="washReset">↻ GET MUDDY AGAIN</button></div>
-        </div></div>
+        <h1 id="funTitle" class="sr-only">Wash your muddy truck</h1>
+        <div class="wash-stage2"><canvas id="washCanvas" aria-label="Your muddy truck. Rub it with your finger to wash it."></canvas>
+          <div class="wash-meter"><span id="washPercent">0% CLEAN</span><div class="wash-track2"><div id="washBar"></div></div></div>
+          <span class="wash-tip">RUB THE MUD AWAY</span>
+          <button class="wash-again" id="washReset" hidden>GET MUDDY AGAIN</button>
+        </div>
       </section>
       <section id="academy" class="screen" aria-labelledby="academyTitle" hidden>
         <div class="page-heading"><div><p class="eyebrow"><span class="red-square"></span> JUNIOR DRIVER ACADEMY</p><h1 id="academyTitle">Earn your <em>licence.</em></h1><p class="page-subtitle">Six real controls. Your own licence.</p></div><button class="outline-button desktop-next" id="academyToLicence">VIEW MY LICENCE ↗</button></div>

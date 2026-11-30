@@ -18,12 +18,12 @@
     lexie: { short: 'Lexie', name: 'Alexis Wood', initial: 'L', number: 'WL-LEX-02' }
   };
   const lessons = [
-    { title: 'Start', icon: '⏻', info: 'Wake up your truck.', hint: 'Go to the Garage and tap START. The engine will come to life!', target: 'garage', event: 'engine' },
-    { title: 'Lights', icon: '☼', info: 'Let your headlights shine.', hint: 'In the Garage, tap LIGHTS to turn on the headlights.', target: 'garage', event: 'lights' },
-    { title: 'Doors', icon: '⌁', info: 'Open up and take a peek.', hint: 'In the Garage, tap DOORS to swing them open.', target: 'garage', event: 'doors' },
-    { title: 'Seatbelt', icon: '✓', info: 'Every driver buckles up.', hint: 'Go to DRIVE and tap BUCKLE UP before moving.', target: 'drive', event: 'belt' },
-    { title: 'Drive', icon: '◉', info: 'Take the wheel and roll.', hint: 'In DRIVE, buckle up, start the engine and hold GO to begin driving.', target: 'drive', event: 'drive' },
-    { title: 'Park', icon: '▣', info: 'Find your perfect spot.', hint: 'Open the parking challenge, steer into the red space and press STOP to park.', target: 'parking', event: 'park' }
+    { title: 'Start', icon: '⏻', info: 'Wake up your truck.', hint: 'In DRIVE, press the red power button.', target: 'drive', event: 'engine' },
+    { title: 'Shift', icon: '⇅', info: 'Pick a gear.', hint: 'In DRIVE, push the shifter UP to D.', target: 'drive', event: 'shift' },
+    { title: 'Go', icon: '◉', info: 'Press the pedal to roll.', hint: 'In DRIVE, press and hold the pedal.', target: 'drive', event: 'drive' },
+    { title: 'Steer', icon: '◎', info: 'Turn the wheel.', hint: 'In DRIVE, turn the steering wheel while you drive.', target: 'drive', event: 'steer' },
+    { title: 'Lights', icon: '☼', info: 'Let your lights shine.', hint: 'In DRIVE, flip the light switch.', target: 'drive', event: 'lights' },
+    { title: 'Horn', icon: '♫', info: 'Say hello!', hint: 'In DRIVE, press the middle of the steering wheel.', target: 'drive', event: 'horn' }
   ];
   const detailItems = {
     steering: { title:'Your steering wheel', image:'./assets/16-steering-wheel-closeup.jpg', copy:'Take the wheel! Your truck has its own steering wheel with buttons, just like a grown-up vehicle.' },
@@ -42,7 +42,7 @@
     belt: 'seatbelt.mp3', drive: 'drive.mp3', brake: 'brake.mp3',
     success: 'success.mp3', collision: 'cone-hit.mp3', badge: 'badge.mp3'
   };
-  const SCREENS = ['garage','cabin','drive','parking','fun','academy','licence'];
+  const SCREENS = ['garage','cabin','drive','fun','academy','licence'];
   const storeKey = 'my-truck-v2';
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch (_) { saved = {}; }
@@ -89,7 +89,11 @@
   // The saved key and each profile record keep their original format. Only lesson indices
   // are migrated once from the former 12-step curriculum to the six real controls.
   function migrateAcademyLessons() {
-    if (saved.academySchema === 'six-controls-v1') return;
+    if (saved.academySchema === 'drive-v2') return;
+    for (const id of Object.keys(people)) { const r = saved[id]; if (r && Array.isArray(r.completed)) r.completed = r.unlockedAt ? [0,1,2,3,4,5] : []; }
+    saved.academySchema = 'drive-v2';
+    try { localStorage.setItem(storeKey, JSON.stringify(saved)); } catch (_) {}
+    return;
     for (const id of Object.keys(people)) {
       const record = saved[id];
       if (!record || !Array.isArray(record.completed)) continue;
@@ -230,7 +234,7 @@
     notify(on ? 'Sound on' : 'Sound muted');
   }
   function complete(event) {
-    if (!profile) return;
+    if (!profile || currentScreen !== 'drive') return; // the licence is earned in DRIVE
     const data = progress();
     let changed = false;
     for (let i = 0; i < lessons.length; i++) {
@@ -300,9 +304,10 @@
     if (name === 'cabin') document.querySelector('.nav-item[data-screen="garage"]')?.classList.add('active');
     if (location.hash !== '#' + name) history.replaceState(null,'','#' + name);
     releaseControls();
-    if (name === 'drive') { drawDrive(); updateDriveUI(); }
-    if (name === 'parking') drawPark();
+
+
     if (name === 'fun') drawWash();
+    if (name === 'cabin' || name === 'drive') mountCockpit(name);
     if (name === 'cabin') { const cv = $('cabinCanvas'); if (cv) cv.width = 0; }
     if (name === 'academy' || name === 'licence') renderProgress();
   }
@@ -899,90 +904,80 @@
       speechSynthesis.speak(utterance);
     } catch (_) { notify(step.hint); }
   }
-  let washPainted = false;
-  function drawWash() {
-    if (washPainted) return;
-    const canvas = $('washCanvas'), ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0,0,600,300);
-    // Irregular splashes, with clustered droplets and varying wet/dry tones.
-    const rand = Math.random;
-    for (let i=0; i<85; i++) {
-      const x=35+rand()*530, y=42+rand()*216;
-      const r=2+Math.pow(rand(),2)*24;
-      const color=['91,55,32','126,80,46','153,105,65','72,46,32'][Math.floor(rand()*4)];
-      ctx.fillStyle='rgba('+color+','+(.28+rand()*.55)+')';
-      ctx.beginPath();
-      for(let j=0;j<12;j++){
-        const a=j*Math.PI/6, d=r*(.55+rand()*.85);
-        const px=x+Math.cos(a)*d, py=y+Math.sin(a)*d;
-        if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
-      }
-      ctx.closePath();ctx.fill();
-      for(let j=0;j<Math.floor(rand()*6);j++){
-        const a=rand()*Math.PI*2,d=r*(1.3+rand()*2);
-        ctx.beginPath();ctx.ellipse(x+Math.cos(a)*d,y+Math.sin(a)*d,1+rand()*r*.23,1+rand()*r*.15,a,0,Math.PI*2);ctx.fill();
-      }
+  /* ---------- Fun: a muddy truck to rub clean ---------- */
+  let washPainted = false, washImg = null, washMud = null, washBox = null, washTick = 0, washCleanShown = false;
+  function washLayout() {
+    const cv = $('washCanvas'), w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2,window.devicePixelRatio || 1);
+    if (!w || !h || !washImg || !washImg.naturalWidth) return false;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); washPainted = false; }
+    const s = Math.min(w * .96 / washImg.width,h * .9 / washImg.height), bw = washImg.width * s, bh = washImg.height * s;
+    washBox = { x:(w - bw) / 2, y:(h - bh) / 2, w:bw, h:bh, dpr, cw:w, ch:h };
+    return true;
+  }
+  function paintMud() {
+    const b = washBox, m = document.createElement('canvas'); m.width = Math.round(b.cw * b.dpr); m.height = Math.round(b.ch * b.dpr);
+    const x = m.getContext('2d'); x.scale(b.dpr,b.dpr);
+    for (let i = 0; i < 260; i++) {
+      const low = Math.random() < .65, cx = b.x + Math.random() * b.w, cy = b.y + b.h * (low ? .55 + Math.random() * .45 : .12 + Math.random() * .6), r = 3 + Math.pow(Math.random(),2.2) * b.w * (low ? .06 : .035);
+      x.fillStyle = `rgba(${['92,58,34','120,80,46','150,104,64','70,45,30'][i % 4]},${.35 + Math.random() * .45})`;
+      x.beginPath(); for (let j = 0; j < 12; j++) { const a = j * Math.PI / 6, d = r * (.6 + Math.random() * .7); j ? x.lineTo(cx + Math.cos(a) * d,cy + Math.sin(a) * d) : x.moveTo(cx + Math.cos(a) * d,cy + Math.sin(a) * d); } x.fill();
     }
-    washPainted = true;
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(washImg,b.x,b.y,b.w,b.h); // mud only sticks to the truck
+    washMud = m; washPainted = true; washPercent = 0; washCleanShown = false; updateWashUI();
+  }
+  function drawWash() {
+    if (!washImg) { washImg = new Image(); washImg.onload = () => { washPainted = false; drawWash(); }; washImg.src = ROOT + 'garage/front.webp'; return; }
+    if (!washLayout()) return;
+    if (!washPainted) paintMud();
+    const cv = $('washCanvas'), x = cv.getContext('2d'), b = washBox;
+    x.setTransform(b.dpr,0,0,b.dpr,0,0); x.clearRect(0,0,b.cw,b.ch);
+    const fl = x.createRadialGradient(b.cw / 2,b.y + b.h * .95,10,b.cw / 2,b.y + b.h * .95,b.w * .6); fl.addColorStop(0,'#000a'); fl.addColorStop(1,'#0000');
+    x.fillStyle = fl; x.fillRect(0,0,b.cw,b.ch);
+    x.drawImage(washImg,b.x,b.y,b.w,b.h);
+    x.setTransform(1,0,0,1,0,0); x.drawImage(washMud,0,0);
+    if (washPercent >= 100) { x.setTransform(b.dpr,0,0,b.dpr,0,0); x.fillStyle = '#fff'; for (let i = 0; i < 14; i++) { const sx = b.x + ((i * 97) % 100) / 100 * b.w, sy = b.y + ((i * 53) % 100) / 100 * b.h * .8; x.globalAlpha = .5 + .5 * Math.sin(performance.now() / 200 + i); x.font = `${10 + (i % 3) * 6}px system-ui`; x.fillText('✦',sx,sy); } x.globalAlpha = 1; }
   }
   function updateWashUI() {
-    $('washPercent').textContent=Math.round(washPercent)+'%';
-    $('washBar').style.width=washPercent+'%';
-    if(washPercent>=100) {
-      $('washButton').textContent='✓ SPARKLING CLEAN!';
-    } else {
-      $('washButton').textContent='◎ WASH!';
-    }
+    $('washPercent').textContent = Math.round(washPercent) + '% CLEAN';
+    $('washBar').style.width = washPercent + '%';
+    $('washReset').hidden = washPercent < 100;
+  }
+  function measureMud() {
+    const d = washMud.getContext('2d').getImageData(0,0,washMud.width,washMud.height).data;
+    let n = 0; for (let i = 3; i < d.length; i += 64) if (d[i] > 40) n++;
+    if (!washMud.start) washMud.start = n || 1;
+    return n;
   }
   function washAt(e) {
-    if(!washDown || washPercent>=100)return;
+    if (!washDown || !washMud || washPercent >= 100) return;
+    const cv = $('washCanvas'), r = cv.getBoundingClientRect(), b = washBox;
+    const x = washMud.getContext('2d'); x.save(); x.setTransform(b.dpr,0,0,b.dpr,0,0); x.globalCompositeOperation = 'destination-out';
+    x.beginPath(); x.arc(e.clientX - r.left,e.clientY - r.top,Math.max(26,b.w * .07),0,Math.PI * 2); x.fill(); x.restore();
+    if (++washTick % 4 === 0) {
+      if (!washMud.start) measureMud();
+      washPercent = clamp(100 - measureMud() / washMud.start * 100,0,100);
+      if (washPercent > 94) { washPercent = 100; washMud.getContext('2d').clearRect(0,0,washMud.width,washMud.height); washDone(); }
+      updateWashUI();
+    }
+    if (washTick % 10 === 0) playSound('click');
     drawWash();
-    const canvas=$('washCanvas');
-    const rect=canvas.getBoundingClientRect();
-    const x=(e.clientX-rect.left)*600/rect.width;
-    const y=(e.clientY-rect.top)*300/rect.height;
-    const ctx=canvas.getContext('2d');
-    ctx.save();ctx.globalCompositeOperation='destination-out';
-    ctx.beginPath();ctx.arc(x,y,46,0,Math.PI*2);ctx.fill();ctx.restore();
-    washPercent=Math.min(100,washPercent+2);
-    if(washPercent===100) washDone();
-    updateWashUI();
   }
   function washDone() {
-    $('washCanvas').getContext('2d').clearRect(0,0,600,300);
-    playSound('badge');
-    notify('★ SPARKLING CLEAN! YOUR TRUCK LOOKS AMAZING.',3400);
+    if (washCleanShown) return; washCleanShown = true;
+    playSound('sparkle'); setTimeout(() => playSound('badge'),300);
+    notify('★ Sparkling clean! Your truck looks amazing.',3400);
+    const spin = () => { if (currentScreen === 'fun' && washPercent >= 100) { drawWash(); requestAnimationFrame(spin); } }; spin();
   }
-  function resetWash() {
-    washPercent=0;washPainted=false;drawWash();updateWashUI();
-    notify('Here comes the mud! Ready to wash?');
-  }
-  function washButtonPress() {
-    if(washPercent>=100){resetWash();return;}
-    washPercent=Math.min(100,washPercent+20);
-    const ctx=$('washCanvas').getContext('2d');
-    ctx.save();ctx.globalCompositeOperation='destination-out';
-    // Clean sweeping bands with each wash-button press.
-    const y=(washPercent/100)*320-38;
-    ctx.fillRect(0,y,600,62);ctx.restore();
-    if(washPercent===100)washDone();updateWashUI();
-  }
+  function resetWash() { washPainted = false; drawWash(); }
   function bindAdventure() {
-    $('washButton').addEventListener('click',washButtonPress);
     $('washReset').addEventListener('click',resetWash);
-    const canvas=$('washCanvas');
-    canvas.addEventListener('pointerdown',e=>{
-      e.preventDefault();washDown=true;
-      canvas.setPointerCapture(e.pointerId);
-      washAt(e);
-    });
-    canvas.addEventListener('pointermove',e=>{if(washDown){e.preventDefault();washAt(e);}});
-    canvas.addEventListener('pointerup',()=>{washDown=false;});
-    canvas.addEventListener('pointercancel',()=>{washDown=false;});
-    canvas.addEventListener('lostpointercapture',()=>{washDown=false;});
+    const cv = $('washCanvas');
+    cv.addEventListener('pointerdown',e => { e.preventDefault(); washDown = true; cv.setPointerCapture(e.pointerId); if (washMud && !washMud.start) measureMud(); washAt(e); });
+    cv.addEventListener('pointermove',e => { if (washDown) { e.preventDefault(); washAt(e); } });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(ev => cv.addEventListener(ev,() => { washDown = false; }));
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (currentScreen === 'fun') drawWash(); }).observe(cv);
   }
+
 
   function bindUI() {
     document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click',()=>showScreen(b.dataset.screen)));
@@ -1170,7 +1165,7 @@
     radio:{x0:830,y0:452,x1:1126,y1:524}, radioBtns:{x0:930,y0:522,x1:1104,y1:554},
     pedal:{x:762,y:899,r:62}, lamps:[[657,158],[765,158],[869,158]], hud:{x:705,y:350} };
   const GEARS = ['D','N','R'], GEAR_IMG = { D:'cabin/drive.webp', N:'cabin/neutral.webp', R:'cabin/reverse.webp' };
-  const cab = { imgs:{}, ready:false, wheelSprite:null, angle:0, gear:'N', prevGear:'N', fade:1, speed:0, gas:false, hi:false, dist:0, t:0, drag:null, beepT:0, lat:0, offT:0, steered:0, hiTouched:false, coach:0, coachDone:false };
+  const cab = { drive:'lessons', rev:0, imgs:{}, ready:false, wheelSprite:null, angle:0, gear:'N', prevGear:'N', fade:1, speed:0, gas:false, hi:false, dist:0, t:0, drag:null, beepT:0, lat:0, offT:0, steered:0, hiTouched:false, coach:0, coachDone:false };
   const COACH = [
     { at:'power', say:'Press the red power button to turn on your truck.', done:() => garage.engine },
     { at:'shifter', say:'Push the shifter UP to D. D means drive forward.', done:() => cab.gear === 'D' },
@@ -1292,24 +1287,29 @@
     return off;
   }
   function drawCabin(dt) {
-    const cv = $('cabinCanvas'); if (!cv || currentScreen !== 'cabin') return;
+    const cv = $('cabinCanvas'); if (!cv || (currentScreen !== 'cabin' && currentScreen !== 'drive')) return;
+    const parked = currentScreen === 'cabin', lessonsOn = !parked && cab.drive === 'lessons';
     const dpr = Math.min(2,window.devicePixelRatio || 1), m = cabMap();
+    if (!m.w || !m.h) return;
     if (cv.width !== Math.round(m.w * dpr) || cv.height !== Math.round(m.h * dpr)) { cv.width = Math.round(m.w * dpr); cv.height = Math.round(m.h * dpr); placeHotspots(); }
     const x = cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0);
     cab.t += dt;
     const max = cab.gear === 'R' ? .45 : cab.hi ? 1 : .6;
-    const moving = garage.engine && cab.gear !== 'N' && cab.gas;
+    const moving = !parked && garage.engine && cab.gear !== 'N' && cab.gas;
+    cab.rev += ((parked && garage.engine && cab.gas ? 1 : 0) - cab.rev) * Math.min(1,dt * (cab.gas ? 2.5 : 1.8));
+    if (!parked && cab.dist > .3) complete('drive');
+    if (!parked && cab.steered > 1.2) complete('steer');
     cab.speed += ((moving ? max : 0) - cab.speed) * Math.min(1,dt * (moving ? .8 : 1.6));
     if (cab.speed < .01) cab.speed = 0;
     cab.dist += cab.speed * dt;
     cab.lat; if (!cab.drag) cab.angle += (0 - cab.angle) * Math.min(1,dt * 1.6);
-    setDriveSound(cab.speed);
+    setDriveSound(parked ? cab.rev * .9 : cab.speed);
     if (cab.gear === 'R' && garage.engine && (cab.beepT -= dt) < 0) { cab.beepT = .8; playSound('beep'); }
     cab.fade = Math.min(1,cab.fade + dt * 6);
-    const shake = garage.engine ? Math.sin(cab.t * 60) * .3 + cab.speed * Math.sin(cab.t * 23) * 1.1 : 0;
+    const shake = garage.engine ? Math.sin(cab.t * 60) * (.3 + cab.rev * 1.4) + cab.speed * Math.sin(cab.t * 23) * 1.1 : 0;
     const sc = m.sc, P = (px,py) => [(px - CAB.x0) * sc, m.top + py * sc];
     const hz = Math.max(14,(m.top + 140 * sc) * .45) + shake, by = m.top + 300 * sc;
-    const off = drawRoad(x,m,hz,by,garage.lights,dt);
+    const off = parked ? drawShowroom(x,m,m.top + 125 * sc) : drawRoad(x,m,hz,by,garage.lights,dt);
     if (!cab.ready) return;
     const ofs = off && cab.speed > .1 ? Math.sin(cab.t * 40) * 2.5 : 0;
     x.save(); x.translate(0,shake + ofs);
@@ -1339,7 +1339,16 @@
       else { x.fillStyle = '#9fdcff'; x.font = `800 ${rh * .5}px Manrope, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('RADIO',rx0 + rw / 2,ry0 + rh / 2); }
     }
     // windshield heads-up display
-    if (garage.engine) {
+    if (garage.engine && parked) {
+      const [hx,hy] = P(CAB.hud.x,CAB.hud.y);
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = cab.gear === 'R' ? '#ff8088' : cab.gear === 'D' ? '#7cf0b8' : '#9fdcff'; x.font = `800 ${Math.max(18,48 * sc)}px Manrope, system-ui, sans-serif`; x.fillText(cab.gear,hx - 120 * sc,hy);
+      x.fillStyle = '#ffffff22'; x.fillRect(hx - 70 * sc,hy - 8 * sc,200 * sc,16 * sc);
+      const rg2 = x.createLinearGradient(hx - 70 * sc,0,hx + 130 * sc,0); rg2.addColorStop(0,'#7cf0b8'); rg2.addColorStop(.7,'#ffd166'); rg2.addColorStop(1,'#ff4d6d');
+      x.fillStyle = rg2; x.fillRect(hx - 70 * sc,hy - 8 * sc,200 * sc * (.12 + cab.rev * .88),16 * sc);
+      x.fillStyle = '#ffffffcc'; x.font = `800 ${Math.max(8,14 * sc)}px Manrope, system-ui, sans-serif`; x.fillText(cab.rev > .5 ? 'VROOM!' : 'PRESS THE PEDAL TO REV',hx + 30 * sc,hy + 26 * sc);
+      if (radio.on) { x.fillStyle = '#ffd166'; x.fillText('♪ ' + radio.current().name,hx + 30 * sc,hy - 28 * sc); }
+    } else if (garage.engine) {
       const [hx,hy] = P(CAB.hud.x,CAB.hud.y), kmh = Math.round(cab.speed * (cab.hi ? 7 : 4));
       x.textAlign = 'center'; x.textBaseline = 'middle';
       x.fillStyle = '#ffffffe6'; x.font = `800 ${Math.max(16,44 * sc)}px Manrope, system-ui, sans-serif`; x.fillText(String(kmh),hx,hy - 4 * sc);
@@ -1355,7 +1364,7 @@
     glow('speed','#9dff9daa',cab.hi && garage.engine);
     if (cab.gas) { const [px,py] = P(CAB.pedal.x,CAB.pedal.y); x.fillStyle = '#0006'; x.beginPath(); x.ellipse(px,py + 4,CAB.pedal.r * .6 * sc,CAB.pedal.r * 1.05 * sc,0,0,Math.PI*2); x.fill(); }
     // coach ring on the control to use next
-    const step = !cab.coachDone && COACH[cab.coach];
+    const step = lessonsOn && !cab.coachDone && COACH[cab.coach];
     if (step) {
       const k = step.at, s = k === 'wheel' ? {x:W.x,y:W.y,r:W.r} : k === 'radio' ? {x:987,y:500,r:90} : CAB[k];
       const [px,py] = P(s.x,s.y), base = (s.r || 70) * sc + 8, pulse = (cab.t * 1.4) % 1;
@@ -1364,12 +1373,13 @@
       if (k === 'shifter') { x.fillStyle = '#7cf0b8'; x.font = `800 ${Math.max(11,30 * sc)}px Manrope, system-ui`; x.textAlign = 'center'; x.fillText(step.say.includes('UP') ? '▲' : '▼',px + 70 * sc,py); }
     }
     x.restore();
-    coachStep();
+    if (lessonsOn) coachStep();
   }
   function setGear(gear) {
     if (gear === cab.gear) return;
     if (gear !== 'N' && !garage.engine) { notify('Press the red power button first!'); playSound('fob'); return; }
     cab.prevGear = cab.gear; cab.gear = gear; cab.fade = 0; playSound('shift');
+    if (gear === 'D') complete('shift');
     if (gear === 'R') cab.beepT = 0;
     notify({R:'R — Reverse. Beep beep, look behind you!',N:'N — Neutral. The truck is resting.',D:'D — Drive. Press the pedal to go!'}[gear]);
   }
@@ -1393,7 +1403,8 @@
       if (k === 'pedal') {
         const hold = on => e => { e.preventDefault(); cab.gas = on;
           if (on && !garage.engine) notify('Press the red power button first!');
-          else if (on && cab.gear === 'N') notify('Push the shifter UP to D first!'); };
+          else if (on && cab.gear === 'N' && currentScreen === 'drive') notify('Push the shifter UP to D first!');
+          else if (on && currentScreen === 'cabin') playSound('start'); };
         b.addEventListener('pointerdown',hold(true)); ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev,hold(false)));
         return;
       }
@@ -1430,7 +1441,36 @@
     cock.addEventListener('pointerup',end); cock.addEventListener('pointercancel',end);
     $('cabCoach').addEventListener('click',() => { if (cab.coachDone) { cab.coachDone = false; cab.coach = 0; } showCoach(true); });
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(placeHotspots).observe(cock);
+    document.querySelectorAll('[data-drive-mode]').forEach(b => b.addEventListener('click',() => setDriveMode(b.dataset.driveMode)));
     showCoach(false); renderRadio();
+  }
+  function setDriveMode(mode) {
+    cab.drive = mode;
+    document.querySelectorAll('[data-drive-mode]').forEach(b => b.classList.toggle('active',b.dataset.driveMode === mode));
+    $('cabCoach').hidden = currentScreen !== 'drive' || mode !== 'lessons';
+    if (mode === 'lessons' && currentScreen === 'drive') showCoach(true);
+  }
+  function mountCockpit(name) {
+    const slot = document.querySelector('#' + name + ' .cockpit-slot'), cock = $('cockpit');
+    if (slot && cock.parentNode !== slot) slot.appendChild(cock);
+    cab.speed = 0; cab.gas = false; cab.rev = 0; cab.lat = 0;
+    setDriveMode(cab.drive || 'lessons');
+    $('cabinCanvas').width = 0;
+    requestAnimationFrame(placeHotspots);
+  }
+  function drawShowroom(x,m,floorY) {
+    // Parked in a bright showroom: wall, spotlights, shiny floor
+    const w = m.w, h = m.h, g = x.createLinearGradient(0,0,0,floorY);
+    g.addColorStop(0,garage.lights ? '#1a1d24' : '#2a2e36'); g.addColorStop(1,garage.lights ? '#2b2f38' : '#4a505b');
+    x.fillStyle = g; x.fillRect(0,0,w,floorY);
+    for (let i = 0; i < 5; i++) { const sx = w * (.1 + i * .2), sg = x.createRadialGradient(sx,0,2,sx,0,w * .22); sg.addColorStop(0,'#ffffff55'); sg.addColorStop(1,'#ffffff00'); x.fillStyle = sg; x.fillRect(sx - w * .22,0,w * .44,w * .22); }
+    x.fillStyle = '#ffffff10'; for (let i = 1; i < 6; i++) x.fillRect(0,floorY * i / 6,w,1);
+    x.fillStyle = '#e33237'; x.font = `800 ${Math.max(10,w * .035)}px Manrope, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('ADDY & LEXIE\'S GARAGE',w / 2,floorY * .55);
+    const fg = x.createLinearGradient(0,floorY,0,h); fg.addColorStop(0,'#3a3f48'); fg.addColorStop(1,'#15171b');
+    x.fillStyle = fg; x.fillRect(0,floorY,w,h - floorY);
+    if (garage.lights) { const bg = x.createRadialGradient(w / 2,floorY,4,w / 2,floorY,w * .45); bg.addColorStop(0,'#fff3c066'); bg.addColorStop(1,'#fff3c000'); x.fillStyle = bg; x.fillRect(0,0,w,h); }
+    return false;
   }
   function renderShifter() {}
   function init() {
