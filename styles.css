@@ -139,10 +139,10 @@ button:focus-visible,.truck-stage:focus-visible{outline:2px solid #f07b80;outlin
 #academy #lessonTry,#academy #lessonSpeak{min-height:34px;height:34px;margin:5px 0 0;padding:6px 8px;font-size:9px;white-space:nowrap;border-radius:9px}
 #academy #lessonTry{grid-column:1}
 #academy #lessonSpeak{grid-column:2}
-#academy .curriculum{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:12px 10px;background:#111317;border:1px solid #ffffff12;border-radius:15px}
+#academy .curriculum{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;padding:12px 10px;background:#111317;border:1px solid #ffffff12;border-radius:15px}
 #academy .curriculum .section-row{flex:0 0 17px;min-height:17px;margin:0}
 #academy .curriculum .section-row h3,#academy .curriculum .section-row .micro{font-size:8px;letter-spacing:.08em}
-#academy .lesson-grid{flex:1 1 auto;min-height:0;height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px}
+#academy .lesson-grid{flex:0 0 auto;min-height:0;height:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,auto);gap:6px;margin-top:9px}
 #academy .lesson-card{min-height:0;min-width:0;gap:3px;padding:9px 7px;border-radius:10px;background:#1b1e23;justify-content:center}
 #academy .lesson-card .lesson-top{width:100%;font-size:8px;letter-spacing:0;margin:0}
 #academy .lesson-card .lesson-icon{font-size:21px;line-height:1}
@@ -253,3 +253,12 @@ button:focus-visible,.truck-stage:focus-visible{outline:2px solid #f07b80;outlin
  #drive .game-topline,#parking .game-topline{flex-basis:22px;min-height:22px}
  #drive .game-bottomline,#parking .game-bottomline{flex-basis:22px;min-height:22px}
 }
+
+/* Second-pass showroom and notification polish. */
+#garage .truck-stage>img#truckImage,#garage .truck-stage>img#truckTransitionImage{inset:4%;width:92%;height:92%;object-fit:contain;transform:none;filter:drop-shadow(0 9px 9px #0009)}
+#garage .truck-stage>img:is(#truckImage,#truckTransitionImage):is([src$="doors-open.png"],[src$="tailgate-down.png"]){inset:0;width:100%;height:100%;transform:scale(1.13)}
+#garage .stage-floor{bottom:auto;top:var(--wheel-floor,65%);left:var(--floor-left,14%);right:var(--floor-right,14%);height:28px;transform:translateY(-35%);filter:blur(8px)}
+.toast{top:66px;bottom:auto;pointer-events:none;z-index:140;max-width:min(90vw,320px);padding:8px 14px;font-size:11px}
+@media(max-height:740px){.toast{top:60px}}
+@media(min-width:600px){.app-shell{width:min(100%,900px);max-width:900px}}
+#academy .lesson-card{justify-content:flex-start}

@@ -289,6 +289,48 @@
       updateGarage();
     } else renderTruck();
   }
+  // Fit the actual alpha bounds, not the transparent padding around each frame.
+  const truckBounds = new Map();
+  function fitTruckFrame(image) {
+    const stage = $('truckStage');
+    if (!image.naturalWidth || !stage.clientWidth || !stage.clientHeight) return;
+    const feature = /(?:doors-open|tailgate-down)\.png$/.test(image.getAttribute('src') || '');
+    if (feature) {
+      ['left','top','right','bottom','width','height'].forEach(p=>image.style.removeProperty(p));
+      return;
+    }
+    const key=image.currentSrc || image.src, w=image.naturalWidth,h=image.naturalHeight;
+    let b=truckBounds.get(key);
+    if(!b){
+      try {
+        const canvas=document.createElement('canvas');
+        const ratio=Math.min(1,512/Math.max(w,h));
+        canvas.width=Math.max(1,Math.round(w*ratio));canvas.height=Math.max(1,Math.round(h*ratio));
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        ctx.drawImage(image,0,0,canvas.width,canvas.height);
+        const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        let l=canvas.width,t=canvas.height,r=-1,bot=-1;
+        for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
+          if(data[(y*canvas.width+x)*4+3]>4){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);bot=Math.max(bot,y);}
+        }
+        if(r>=l)b={l:Math.max(0,l-2)*w/canvas.width,t:Math.max(0,t-2)*h/canvas.height,r:Math.min(canvas.width,r+3)*w/canvas.width,bot:Math.min(canvas.height,bot+3)*h/canvas.height};
+      }catch(_){}
+      if(!b)b={l:0,t:0,r:w,bot:h};
+      truckBounds.set(key,b);
+    }
+    const sw=stage.clientWidth,sh=stage.clientHeight,bw=b.r-b.l,bh=b.bot-b.t;
+    const scale=Math.min(sw*.90/bw,sh*.84/bh);
+    const left=(sw-bw*scale)/2-b.l*scale,top=(sh-bh*scale)/2-b.t*scale;
+    Object.assign(image.style,{left:left+'px',top:top+'px',right:'auto',bottom:'auto',width:w*scale+'px',height:h*scale+'px'});
+    if(image.id==='truckImage'){
+      stage.style.setProperty('--wheel-floor',(top+b.bot*scale)+'px');
+      stage.style.setProperty('--floor-left',((sw-bw*scale)/2)+'px');
+      stage.style.setProperty('--floor-right',((sw-bw*scale)/2)+'px');
+    }
+  }
+  function fitTruckImages(){
+    fitTruckFrame($('truckImage'));fitTruckFrame($('truckTransitionImage'));
+  }
   function renderTruck() {
     const image = $('truckImage'), overlay = $('truckTransitionImage');
     const src = ROOT + (viewOverride || frames[spin]);
@@ -845,13 +887,24 @@
     if (!ctx) return;
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0,0,600,300);
-    // Small deterministic mud splatters rather than an opaque sheet over the truck.
-    for (let i=0; i<155; i++) {
-      const x=(i*139+41)%560+20, y=(i*71+11)%230+42;
-      const r=5+((i*17)%16);
-      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
-      ctx.fillStyle=i%3?'#765138a4':'#b081579c';ctx.fill();
-      if(i%4===0){ctx.beginPath();ctx.arc(x+18,y-11,r*.34,0,Math.PI*2);ctx.fill();}
+    // Irregular splashes, with clustered droplets and varying wet/dry tones.
+    const rand = Math.random;
+    for (let i=0; i<85; i++) {
+      const x=35+rand()*530, y=42+rand()*216;
+      const r=2+Math.pow(rand(),2)*24;
+      const color=['91,55,32','126,80,46','153,105,65','72,46,32'][Math.floor(rand()*4)];
+      ctx.fillStyle='rgba('+color+','+(.28+rand()*.55)+')';
+      ctx.beginPath();
+      for(let j=0;j<12;j++){
+        const a=j*Math.PI/6, d=r*(.55+rand()*.85);
+        const px=x+Math.cos(a)*d, py=y+Math.sin(a)*d;
+        if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.closePath();ctx.fill();
+      for(let j=0;j<Math.floor(rand()*6);j++){
+        const a=rand()*Math.PI*2,d=r*(1.3+rand()*2);
+        ctx.beginPath();ctx.ellipse(x+Math.cos(a)*d,y+Math.sin(a)*d,1+rand()*r*.23,1+rand()*r*.15,a,0,Math.PI*2);ctx.fill();
+      }
     }
     washPainted = true;
   }
@@ -967,6 +1020,11 @@
       e.target.value='';
     });
     $('downloadLicence').addEventListener('click',licenceDownload);
+    $('truckImage').addEventListener('load',fitTruckImages);
+    $('truckTransitionImage').addEventListener('load',fitTruckImages);
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitTruckImages).observe($('truckStage'));
+    else window.addEventListener('resize',fitTruckImages);
+    fitTruckImages();
     $('truckImage').addEventListener('error',()=>{if(!viewOverride && spin!==2){spin=2;renderTruck();}});
     window.addEventListener('hashchange',()=>{const name=location.hash.slice(1);if(['garage','drive','parking','fun','academy','licence'].includes(name))showScreen(name);});
     bindHold();
