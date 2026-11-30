@@ -212,18 +212,18 @@
   function loopSound(kind, on) {
     if (kind === 'music') { if (on && soundOn) radio.play(); else radio.stop(); return; }
     if (kind === 'idle') {
-      stopNode(idleNode,.6); idleNode = null;
+      stopNode(idleNode,.05); idleNode = null;
       if (on && soundOn) idleNode = playBuffer('idle',{loop:true,gain:.3});
     }
   }
   function setDriveSound(speed) {
     // speed 0..1 — blends in the cruising recording and raises its pitch as the truck goes faster
-    if (!soundOn || !garage.engine || speed < .02) { if (driveNode) { stopNode(driveNode,.5); driveNode = null; } return; }
+    if (!soundOn || !garage.engine || speed < .02) { if (driveNode) { stopNode(driveNode,.08); driveNode = null; } return; }
     if (!driveNode) driveNode = playBuffer('drive',{loop:true,gain:0});
     if (!driveNode) return;
     const t = audioContext.currentTime;
     driveNode.gainNode.gain.setTargetAtTime(.15 + speed * .45,t,.15);
-    driveNode.playbackRate.setTargetAtTime(.8 + speed * .45,t,.2);
+    driveNode.playbackRate.setTargetAtTime(1,t,.2);
   }
   function setSound(on) {
     soundOn = on;
@@ -456,7 +456,8 @@
       case 'engine':
         garage.engine = !garage.engine;
         playSound(garage.engine ? 'start' : 'stop');
-        loopSound('idle',garage.engine);
+        if (garage.engine) { setTimeout(() => { if (garage.engine) loopSound('idle',true); }, 4300); }
+        else loopSound('idle',false);
         notify(garage.engine ? 'Vroom! Engine on!' : 'Engine switched off');
         if (garage.engine) complete('engine');
         break;
