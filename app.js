@@ -37,6 +37,7 @@
   const soundFiles = {
     lock: 'lock.mp3', unlock: 'unlock.mp3', start: 'engine-start.mp3',
     stop: 'engine-stop.mp3', idle: 'engine-idle.mp3', rev: 'rev.mp3',
+    beep: 'beep.mp3', squish: 'squish.mp3',
     horn: 'horn.mp3', doors: 'doors.mp3', tailgate: 'tailgate.mp3',
     lights: 'lights.mp3', fob: 'key-fob.mp3', music: 'music-loop.mp3',
     belt: 'seatbelt.mp3', drive: 'drive.mp3', brake: 'brake.mp3',
@@ -961,7 +962,7 @@
       if (washPercent > 94) { washPercent = 100; washMud.getContext('2d').clearRect(0,0,washMud.width,washMud.height); washDone(); }
       updateWashUI();
     }
-    if (washTick % 10 === 0) playSound('click');
+    if (washTick % 10 === 0) playSound('squish');
     drawWash();
   }
   function washDone() {
