@@ -10,6 +10,9 @@
   <title>My Truck · Addy & Lexie</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@500;700;800&display=swap">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./magic.css">
   <script src="./app.js" defer></script>
@@ -33,13 +36,13 @@
           <div class="truck-stage" id="truckStage" tabindex="0" role="group" aria-label="Rotate your truck by dragging or using the left and right arrow keys">
             <span class="stage-glow" aria-hidden="true"></span>
             <span class="stage-floor" aria-hidden="true"></span>
-            <img id="truckImage" src="./generated/spin-03-front-three-quarter-driver.png" alt="Red ride-on truck, front three-quarter view" draggable="false">
+            <img id="truckImage" src="./generated/garage/front.webp" alt="Red ride-on truck, front view" draggable="false">
             <img id="truckTransitionImage" class="truck-transition" alt="" aria-hidden="true" draggable="false">
             <div class="light-rig" id="lightRig" aria-hidden="true"></div>
             <div class="lock-badge" id="lockBadge" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="shackle" d="M20 30V21a12 12 0 0 1 24 0v9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><rect x="13" y="29" width="38" height="28" rx="7" fill="currentColor"/><circle cx="32" cy="41" r="4" fill="#0b0d10"/><rect x="30" y="42" width="4" height="8" rx="2" fill="#0b0d10"/></svg></div>
             <span id="spinHint" class="sr-only">Drag left or right to turn the truck</span>
-            <button id="rotateLeft" class="spin-arrow" aria-label="Turn truck left" hidden>‹</button>
-            <button id="rotateRight" class="spin-arrow" aria-label="Turn truck right" hidden>›</button>
+            <button id="rotateLeft" class="spin-arrow" aria-label="See the other side">‹</button>
+            <button id="rotateRight" class="spin-arrow" aria-label="See the other side">›</button>
           </div>
           <button type="button" id="detailsOpen" class="details-trigger" aria-label="Open truck details">ⓘ <span>DETAILS</span></button>
           <div class="garage-control-dock" role="group" aria-label="Pretend truck controls">
@@ -59,31 +62,18 @@
 
       <section id="cabin" class="screen" aria-labelledby="cabinTitle" hidden>
         <h1 id="cabinTitle" class="sr-only">Inside your truck</h1>
-        <div class="view-toggle" role="tablist" aria-label="Truck view"><button data-screen="garage" role="tab" aria-selected="false">OUTSIDE</button><button data-screen="cabin" role="tab" aria-selected="true">INSIDE</button></div>
+        <div class="view-toggle" role="tablist" aria-label="Truck view"><button data-screen="garage" role="tab">OUTSIDE</button><button data-screen="cabin" role="tab">INSIDE</button></div>
         <div class="cockpit" id="cockpit">
-          <canvas id="cabinCanvas" aria-label="Driver's seat view. Drag the steering wheel to steer."></canvas>
-          <button class="hot" data-cab="horn" aria-label="Honk the horn"></button>
-          <button class="hot hot-power" data-cab="power" aria-label="Red power button"></button>
+          <canvas id="cabinCanvas" aria-label="Your truck's dashboard. Drag the steering wheel to steer."></canvas>
+          <button class="hot hot-round" data-cab="horn" aria-label="Horn: middle of the steering wheel"></button>
+          <button class="hot hot-round" data-cab="power" aria-label="Red power button"></button>
+          <button class="hot" data-cab="shifter" aria-label="Shifter: up is D for drive, middle is N for neutral, down is R for reverse"></button>
           <button class="hot" data-cab="light" aria-label="Light switch"></button>
-          <button class="hot" data-cab="speed" aria-label="High or low speed switch"></button>
-          <button class="hot hot-radio" data-cab="radio" aria-label="Radio screen"></button>
-          <span class="cab-hint">TURN THE WHEEL · TAP THE BUTTONS</span>
-        </div>
-        <div class="cabin-controls">
-          <div class="shifter" aria-label="Gear shifter">
-            <div class="shift-gate" id="shiftGate">
-              <button data-shift="P">P</button><button data-shift="R">R</button><button data-shift="N">N</button><button data-shift="D">D</button>
-              <span class="shift-knob" id="shiftKnob" aria-hidden="true"></span>
-            </div>
-            <small>SHIFTER</small>
-          </div>
-          <div class="cabin-right">
-            <div class="radio-card">
-              <div class="radio-info"><span class="micro">♪ RADIO</span><strong id="radioName">RADIO OFF</strong><small id="radioSub">Tap the screen or ▶ to play</small></div>
-              <div class="radio-buttons"><button id="radioPrev" aria-label="Previous station">⏮</button><button id="radioPlay" aria-label="Play or pause radio">▶</button><button id="radioNext" aria-label="Next station">⏭</button></div>
-            </div>
-            <button class="cabin-gas" id="cabinGas"><span>GO</span><small>HOLD TO DRIVE</small></button>
-          </div>
+          <button class="hot" data-cab="speed" aria-label="HIGH or LOW speed switch"></button>
+          <button class="hot" data-cab="radio" aria-label="Radio: tap to play or stop music"></button>
+          <button class="hot" data-cab="radioBtns" aria-label="Radio buttons: back, play, next"></button>
+          <button class="hot" data-cab="pedal" aria-label="Pedal: press and hold to drive"></button>
+          <button class="cab-hint" id="cabCoach" type="button"><span id="cabHint">Let's learn to drive!</span></button>
         </div>
       </section>
 
@@ -112,7 +102,7 @@
 
       <section id="parking" class="screen" aria-labelledby="parkingTitle" hidden>
         <button class="back-link" id="parkingBack" type="button">‹ BACK TO ACADEMY</button>
-        <div class="page-heading"><div><p class="eyebrow"><span class="red-square"></span> THE PARKING LOT</p><h1 id="parkingTitle">Nail that <em>parking spot.</em></h1><p class="page-subtitle">Turn the wheel and roll into your own parking space.</p></div><div class="heading-stat"><span>SUCCESSFUL PARKS</span><strong id="parkingWins">0</strong></div></div>
+        <div class="page-heading"><div><p class="eyebrow"><span class="red-square"></span> THE PARKING LOT</p><h1 id="parkingTitle">Nail that <em>parking spot.</em></h1><p class="page-subtitle">Hold LEFT or RIGHT to turn, GO to roll, then STOP inside the red box.</p></div><div class="heading-stat"><span>SUCCESSFUL PARKS</span><strong id="parkingWins">0</strong></div></div>
         <div class="play-layout">
           <div class="panel game-panel">
             <div class="game-topline"><span class="micro">PARKING SCHOOL · SIMULATION</span><span class="mode-indicator">SLOW &amp; STEADY</span></div>
@@ -124,7 +114,7 @@
             <div class="parking-progress"><span>YOUR BEST PARKING STREAK</span><strong id="parkStreak">0</strong></div>
             <div class="steering-title"><span>TURN</span><small>OR USE YOUR KEYBOARD</small></div>
             <div class="steer-pair"><button class="pedal steer-button" data-hold="left" aria-label="Turn left">↶ <small>LEFT</small></button><button class="pedal steer-button" data-hold="right" aria-label="Turn right">↷ <small>RIGHT</small></button></div>
-            <div class="pedal-pair"><button class="pedal brake-button" data-hold="brake">▰<small>STOP</small></button><button class="pedal gas-button" data-hold="gas">▥<small>ROLL</small></button></div>
+            <div class="pedal-pair"><button class="pedal brake-button" data-hold="brake">▰<small>STOP</small></button><button class="pedal gas-button" data-hold="gas"><span aria-hidden="true">↑</span><small>GO</small></button></div>
             <div class="gear-picker" role="group" aria-label="Parking gear selection"><button data-gear="D" class="selected">D <small>FORWARD</small></button><button data-shift="R">R <small>BACKWARD</small></button></div>
             <button id="parkingReset" class="outline-button full-button">↻ TRY AGAIN</button><p class="help-text">Tip: If it's too tricky, use the help button for an easy parking challenge.</p><button id="parkingEasy" class="text-button">MAKE IT EASIER</button>
           </aside>

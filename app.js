@@ -4,24 +4,15 @@
 
   const $ = (id) => document.getElementById(id);
   const ROOT = './generated/';
-  const frames = [
-    'spin-01-front.png', 'spin-02-front-three-quarter-driver.png',
-    'spin-03-front-three-quarter-driver.png', 'spin-04-almost-side-driver.png',
-    'spin-05-side-driver.png', 'spin-06-rear-three-quarter-driver.png',
-    'spin-07-rear-three-quarter-driver.png', 'spin-08-rear-almost-straight-driver.png',
-    'spin-09-rear.png', 'spin-10-rear-almost-straight-passenger.png',
-    'spin-11-rear-three-quarter-passenger.png', 'spin-12-rear-three-quarter-passenger.png',
-    'spin-13-side-passenger.png', 'spin-14-almost-side-passenger.png',
-    'spin-15-front-three-quarter-passenger.png', 'spin-16-front-three-quarter-passenger-almost-front.png'
-  ];
-  const labels = [
-    'FRONT', 'FRONT THREE-QUARTER', 'FRONT THREE-QUARTER',
-    'DRIVER SIDE', 'DRIVER SIDE', 'REAR THREE-QUARTER',
-    'REAR THREE-QUARTER', 'REAR THREE-QUARTER', 'REAR',
-    'REAR THREE-QUARTER', 'REAR THREE-QUARTER', 'PASSENGER SIDE',
-    'PASSENGER SIDE', 'PASSENGER SIDE', 'FRONT THREE-QUARTER',
-    'FRONT THREE-QUARTER'
-  ];
+  // Garage: two studio angles; every state is the same shot with only that part changed (Tesla style).
+  const frames = ['garage/front.webp', 'garage/rear.webp'];
+  const labels = ['FRONT', 'REAR'];
+  let lightFlash = false;
+  function garageImage() {
+    const lit = garage.lights || lightFlash;
+    if (spin === 0) return garage.doors ? 'garage/front-doors.webp' : lit ? 'garage/front-lights.webp' : 'garage/front.webp';
+    return garage.tailgate ? 'garage/rear-tailgate.webp' : lit ? 'garage/rear-lights.webp' : 'garage/rear.webp';
+  }
   const people = {
     addy: { short: 'Addy', name: 'Addelyn Wood', initial: 'A', number: 'WL-ADDY-01' },
     lexie: { short: 'Lexie', name: 'Alexis Wood', initial: 'L', number: 'WL-LEX-02' }
@@ -57,7 +48,7 @@
   try { saved = JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch (_) { saved = {}; }
   let profile = saved.active && people[saved.active] ? saved.active : null;
   let currentScreen = 'garage';
-  let spin = 2;
+  let spin = 0;
   let viewOverride = null;
   let selectedLesson = 0;
   let soundOn = saved.soundOn !== false;
@@ -315,7 +306,7 @@
     if (name === 'cabin') { const cv = $('cabinCanvas'); if (cv) cv.width = 0; }
     if (name === 'academy' || name === 'licence') renderProgress();
   }
-  let imageSequence = 0, spinMotion = null, featureDelay = null, openReturnSpin = 2, flashTimeout = null;
+  let imageSequence = 0, spinMotion = null, featureDelay = null, openReturnSpin = 0, flashTimeout = null;
   function cancelTruckMotion() {
     clearInterval(spinMotion);
     clearTimeout(featureDelay);
@@ -326,7 +317,7 @@
     cancelTruckMotion();
     spin = wrap(n,frames.length);
     viewOverride = null;
-    if (garage.doors || garage.tailgate) {
+    if ((garage.doors && spin !== 0) || (garage.tailgate && spin !== 1)) {
       garage.doors = false;
       garage.tailgate = false;
       updateGarage();
@@ -344,6 +335,7 @@
     }
     const key=image.currentSrc || image.src, w=image.naturalWidth,h=image.naturalHeight;
     let b=truckBounds.get(key);
+    if(!b && /\/garage\//.test(key)) b=/\/rear/.test(key)?{l:50,t:110,r:1515,bot:995}:{l:0,t:0,r:w,bot:h};
     if(!b){
       try {
         const canvas=document.createElement('canvas');
@@ -377,7 +369,7 @@
   }
   function renderTruck() {
     const image = $('truckImage'), overlay = $('truckTransitionImage');
-    const src = ROOT + (viewOverride || frames[spin]);
+    const src = ROOT + garageImage();
     if (image.getAttribute('src') !== src) {
       const previous = image.getAttribute('src');
       const seq = ++imageSequence;
@@ -414,23 +406,11 @@
     if (spin === target) { if(done)featureDelay=setTimeout(done,180);return; }
     spinMotion = setInterval(advance,95);
   }
-  function showTruckFeature(kind, opening) {
+  function showTruckFeature(kind) {
     cancelTruckMotion();
-    const angle = kind === 'doors' ? 4 : 8;
-    if (opening) {
-      if (!viewOverride) openReturnSpin = spin;
-      viewOverride = null;
-      animateToAngle(angle, () => {
-        if (!garage[kind]) return;
-        viewOverride = kind === 'doors' ? 'doors-open.png' : 'tailgate-down.png';
-        renderTruck();
-      });
-    } else {
-      viewOverride = null;
-      spin = angle;
-      renderTruck();
-      featureDelay = setTimeout(() => animateToAngle(openReturnSpin),400);
-    }
+    viewOverride = null;
+    spin = kind === 'doors' ? 0 : 1;
+    renderTruck();
   }
   function flashTruckLights() {
     const stage = $('truckStage');
@@ -457,7 +437,7 @@
       const note = $(key + 'State'); if (note) note.textContent = detail;
     }
     $('truckStatus').lastChild.textContent = garage.engine ? ' ENGINE RUNNING' : garage.locked ? ' PARKED & LOCKED' : ' PARKED & READY';
-    renderTruck(); updateDriveUI();
+    renderTruck(); updateDriveUI(); if (typeof renderShifter === 'function') renderShifter();
   }
   function doGarageAction(action) {
     switch (action) {
@@ -521,7 +501,7 @@
       b.addEventListener('click',()=>setSpin(i));ticks.appendChild(b);
       const preload = new Image();preload.src = ROOT + f;
     });
-    for (const state of ['doors-open.png','tailgate-down.png']) {
+    for (const state of ['garage/front-lights.webp','garage/front-doors.webp','garage/rear-lights.webp','garage/rear-tailgate.webp']) {
       const preload = new Image();preload.src = ROOT + state;
     }
     $('rotateLeft').addEventListener('click',()=>setSpin(spin-1));
@@ -535,11 +515,7 @@
     stage.addEventListener('pointermove',e=>{
       if (e.pointerId !== dragPointer) return;
       dragDistance += e.clientX-lastDragX;lastDragX=e.clientX;
-      while (Math.abs(dragDistance)>=29) {
-        const dir=Math.sign(dragDistance);
-        setSpin(spin-dir);
-        dragDistance-=29*dir;
-      }
+      if (Math.abs(dragDistance)>=60) { setSpin(spin+1); dragPointer=null; }
     });
     const endDrag=e=>{if (dragPointer===e.pointerId)dragPointer=null;};
     stage.addEventListener('pointerup',endDrag);
@@ -578,7 +554,7 @@
   function drawTruck(ctx,x,y,w,h,angle) {
     ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
     ctx.shadowColor = '#000a'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 9;
-    if (CAR.complete && CAR.naturalWidth) ctx.drawImage(CAR,-w/2,-h/2,w,h);
+    if (CAR.complete && CAR.naturalWidth) { const len = h, wid = h * 887 / 1729; ctx.rotate(Math.PI / 2); ctx.drawImage(CAR,0,0,1729,887,-len/2,-wid/2,len,wid); }
     else {
       ctx.fillStyle = '#bf252f'; roundRect(ctx,-w/2,-h/2,w,h,13);ctx.fill();
       ctx.fillStyle = '#20262a'; roundRect(ctx,-w*.34,-h*.15,w*.68,h*.33,9);ctx.fill();
@@ -700,7 +676,9 @@
   function updatePark(dt) {
     if(currentScreen!=='parking'||!$('profileModal').hidden||!$('fobModal').hidden||park.done)return;
     const direction=park.gear==='R'?-1:1;
+    const creep=(held.left||held.right)&&!held.gas&&!held.brake;
     if(held.gas && !held.brake) park.speed=clamp(park.speed+dt*175,0,85);
+    else if(creep) park.speed=park.speed<38?clamp(park.speed+dt*120,0,38):clamp(park.speed-dt*115,38,85);
     else park.speed=clamp(park.speed-dt*(held.brake?280:115),0,85);
     const steering=(held.right?1:0)-(held.left?1:0);
     if(park.speed>.1){
@@ -1066,7 +1044,7 @@
     if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitTruckImages).observe($('truckStage'));
     else window.addEventListener('resize',fitTruckImages);
     fitTruckImages();
-    $('truckImage').addEventListener('error',()=>{if(!viewOverride && spin!==2){spin=2;renderTruck();}});
+
     window.addEventListener('hashchange',()=>{const name=location.hash.slice(1);if(SCREENS.includes(name))showScreen(name);});
     bindHold();
     bindAdventure();
@@ -1088,7 +1066,7 @@
   function updateLightRig() {
     const rig = $('lightRig'), stage = $('truckStage');
     if (!rig) return;
-    rig.hidden = !!viewOverride;
+    rig.hidden = true; stage.classList.toggle('engine-on',garage.engine); return;
     if (rigFrame !== spin) {
       rigFrame = spin;
       const f = LAMPS[spin] || {};
@@ -1118,6 +1096,8 @@
       void badge.offsetWidth;
       badge.classList.add('show',locked ? 'locked' : 'unlocked');
     }
+    const seq = locked ? [[0,true],[420,false]] : [[0,true],[300,false],[600,true],[950,false]];
+    seq.forEach(([t,on]) => setTimeout(() => { lightFlash = on; renderTruck(); },t));
     clearTimeout(showTimer);
     showTimer = setTimeout(() => { stage.classList.remove('blink-lock','blink-unlock','welcome'); badge && badge.classList.remove('show'); }, locked ? 1500 : 3200);
     if (!locked) setTimeout(() => playSound('sparkle'),350);
@@ -1169,7 +1149,7 @@
   };
   function renderRadio() {
     const s = radio.current();
-    if ($('radioName')) { $('radioName').textContent = radio.on ? s.name : 'RADIO OFF'; $('radioSub').textContent = radio.on ? s.sub : 'Tap the screen or ▶ to play'; }
+    if ($('radioName')) { $('radioName').textContent = radio.on ? s.name : 'RADIO OFF'; if ($('radioSub')) $('radioSub').textContent = radio.on ? s.sub : ''; }
     if ($('radioPlay')) $('radioPlay').textContent = radio.on ? '❚❚' : '▶';
     const m = $('musicControl'); if (m) { m.classList.toggle('active',radio.on); }
     if ($('musicState')) $('musicState').textContent = radio.on ? 'PLAYING' : 'OFF';
@@ -1181,218 +1161,278 @@
     renderRadio();
   }
 
-  /* ---------- Inside view: real driver-seat image with a turning wheel, power, lights, radio, shifter and pedal ---------- */
-  // Driver view is 1672×941. All positions below are fractions of that image.
-  const CAB = { W:1672, H:941, vx0:.02, vx1:.80, wheel:{x:.282,y:.572,r:.2055,ri:.163,hub:.075},
-    power:{x:.545,y:.625,r:.03}, light:{x:.627,y:.622,r:.028}, speed:{x:.69,y:.622,r:.028},
-    radio:{x0:.562,y0:.388,x1:.712,y1:.533}, gauge:{x:.362,y:.435}, gauges:{x0:.195,y0:.35,x1:.405,y1:.5},
-    lamps:[[.437,.062],[.5,.062],[.563,.062]] };
-  const cab = { ready:false, img:null, wheelSprite:null, angle:0, target:0, gear:'P', speed:0, gas:false, hi:false, dist:0, t:0, drag:null, beepT:0 };
-  function cabinImageReady(img) {
-    // Cut out the white studio background so a sky can show around the truck.
-    const w = 1254, h = Math.round(w * CAB.H / CAB.W);
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const x = c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0,w,h);
-    try {
-      const d = x.getImageData(0,0,w,h), p = d.data, seen = new Uint8Array(w * h), st = [];
-      const white = i => p[i*4] > 232 && p[i*4+1] > 232 && p[i*4+2] > 232;
-      for (let i = 0; i < w; i++) { st.push(i, (h - 1) * w + i); }
-      for (let j = 0; j < h; j++) { st.push(j * w, j * w + w - 1); }
-      while (st.length) {
-        const i = st.pop(); if (seen[i] || !white(i)) continue;
-        seen[i] = 1; p[i*4+3] = 0;
-        const px = i % w;
-        if (px > 0) st.push(i - 1); if (px < w - 1) st.push(i + 1);
-        if (i >= w) st.push(i - w); if (i < w * (h - 1)) st.push(i + w);
+  /* ---------- Inside view: the real dashboard. Every control works where it sits on the truck. ---------- */
+  // Pixel positions in generated/cabin/*.webp (1535×1024). Three photos: shifter up (D), middle (N), down (R).
+  const CAB = { W:1535, H:1024, x0:140, x1:1265, y1:990,
+    wheel:{x:470,y:590,r:242,ri:196,hub:100,band:46,spoke:76},
+    horn:{x:478,y:598,r:70}, power:{x:756,y:668,r:34}, shifter:{x:872,y:676,w:110,h:176},
+    light:{x:990,y:657,r:42}, speed:{x:1079,y:659,r:42},
+    radio:{x0:830,y0:452,x1:1126,y1:524}, radioBtns:{x0:930,y0:522,x1:1104,y1:554},
+    pedal:{x:762,y:899,r:62}, lamps:[[657,158],[765,158],[869,158]], hud:{x:705,y:350} };
+  const GEARS = ['D','N','R'], GEAR_IMG = { D:'cabin/drive.webp', N:'cabin/neutral.webp', R:'cabin/reverse.webp' };
+  const cab = { imgs:{}, ready:false, wheelSprite:null, angle:0, gear:'N', prevGear:'N', fade:1, speed:0, gas:false, hi:false, dist:0, t:0, drag:null, beepT:0, lat:0, offT:0, steered:0, hiTouched:false, coach:0, coachDone:false };
+  const COACH = [
+    { at:'power', say:'Press the red power button to turn on your truck.', done:() => garage.engine },
+    { at:'shifter', say:'Push the shifter UP to D. D means drive forward.', done:() => cab.gear === 'D' },
+    { at:'pedal', say:'Press and hold the pedal to drive.', done:() => cab.dist > .12 },
+    { at:'wheel', say:'Turn the steering wheel to stay on the road.', done:() => cab.steered > 1.2 },
+    { at:'pedal', say:'Let go of the pedal to stop. Good drivers stop gently!', done:() => cab.speed === 0 && cab.dist > .6 },
+    { at:'light', say:'Flip the light switch to turn on your lights.', done:() => garage.lights },
+    { at:'speed', say:'This switch picks HIGH speed or LOW speed. Try it!', done:() => cab.hiTouched },
+    { at:'radio', say:'Tap the radio to play some music.', done:() => radio.on },
+    { at:'shifter', say:'Pull the shifter DOWN to R to back up. Beep beep!', done:() => cab.gear === 'R' },
+    { at:'horn', say:'Honk the horn! Press the middle of the steering wheel.', done:() => cab.honked },
+    { at:'power', say:'All done! Press the power button to turn your truck off.', done:() => !garage.engine && cab.coach > 0 }
+  ];
+  function say(text) {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = .95; u.pitch = 1.15; speechSynthesis.speak(u); } catch (_) {}
+  }
+  function coachStep() {
+    if (cab.coachDone) return;
+    const step = COACH[cab.coach];
+    if (step && step.done()) {
+      cab.coach++;
+      playSound('success');
+      if (cab.coach >= COACH.length) {
+        cab.coachDone = true; complete('drive'); playSound('badge');
+        $('cabHint').textContent = '★ YOU KNOW HOW TO DRIVE YOUR TRUCK!'; say('Amazing! You know how to drive your truck!');
+        notify('★ You know how to drive your truck!',3500);
+        return;
       }
-      x.putImageData(d,0,0);
-    } catch (_) {}
-    cab.img = c;
-    // Wheel sprite: rim + hub + three spokes, cut out so it can rotate.
-    const R = CAB.wheel.r * w, S = Math.ceil(R * 2 + 6), cx = CAB.wheel.x * w, cy = CAB.wheel.y * h;
+      showCoach(true);
+    }
+  }
+  function showCoach(speak) {
+    const step = COACH[cab.coach]; if (!step) return;
+    $('cabHint').textContent = `${cab.coach + 1}/${COACH.length} · ${step.say}`;
+    if (speak && currentScreen === 'cabin') say(step.say);
+  }
+  function loadCabin() {
+    let left = 3;
+    for (const [g,src] of Object.entries(GEAR_IMG)) {
+      const im = new Image(); im.src = ROOT + src;
+      const ok = () => { cab.imgs[g] = im; if (--left === 0) buildWheel(); };
+      im.decode ? im.decode().then(ok,() => im.addEventListener('load',ok,{once:true})) : im.addEventListener('load',ok,{once:true});
+    }
+  }
+  function buildWheel() {
+    // Cut the wheel (rim, hub, three spokes) out of the photo so it can really turn.
+    const W = CAB.wheel, S = Math.ceil(W.r * 2 + 8), src = cab.imgs.N;
     const ws = document.createElement('canvas'); ws.width = ws.height = S;
-    const wx = ws.getContext('2d');
-    wx.save(); wx.beginPath();
-    wx.arc(S/2,S/2,R + 2,0,Math.PI*2); wx.arc(S/2,S/2,CAB.wheel.ri * w,0,Math.PI*2,true);
-    wx.moveTo(S/2 + CAB.wheel.hub * w,S/2); wx.arc(S/2,S/2,CAB.wheel.hub * w * 1.05,0,Math.PI*2);
-    wx.rect(S/2 - CAB.wheel.ri * w,S/2 - .05 * w,CAB.wheel.ri * w * 2,.1 * w);
-    wx.rect(S/2 - .055 * w,S/2,.11 * w,CAB.wheel.ri * w + 4);
-    wx.clip('nonzero');
-    wx.drawImage(c,cx - S/2,cy - S/2,S,S,0,0,S,S);
-    wx.restore();
-    cab.wheelSprite = ws; cab.ready = true;
+    const x = ws.getContext('2d'); x.beginPath();
+    x.arc(S/2,S/2,W.r + 3,0,Math.PI*2); x.arc(S/2,S/2,W.ri,0,Math.PI*2,true);
+    x.moveTo(S/2 + W.hub * 1.08,S/2); x.arc(S/2,S/2,W.hub * 1.08,0,Math.PI*2);
+    x.rect(S/2 - W.ri,S/2 - W.band,W.ri * 2,W.band * 2);
+    x.rect(S/2 - W.spoke,S/2,W.spoke * 2,W.ri + 4);
+    x.clip('nonzero');
+    x.drawImage(src,W.x - S/2,W.y - S/2,S,S,0,0,S,S);
+    cab.wheelSprite = ws; cab.ready = true; placeHotspots();
   }
   function cabMap() {
-    const cv = $('cabinCanvas'), w = cv.clientWidth, sc = w / ((CAB.vx1 - CAB.vx0) * CAB.W);
-    return { sc, ox: -CAB.vx0 * CAB.W * sc, w, h: cv.clientHeight };
+    const cv = $('cabinCanvas'), w = cv.clientWidth, h = cv.clientHeight, sc = w / (CAB.x1 - CAB.x0);
+    return { sc, w, h, top: h - CAB.y1 * sc };
   }
-  const toScreen = (fx,fy,m) => [m.ox + fx * CAB.W * m.sc, fy * CAB.H * m.sc];
+  const toScreen = (px,py,m) => [(px - CAB.x0) * m.sc, m.top + py * m.sc];
   function placeHotspots() {
     const m = cabMap();
     document.querySelectorAll('[data-cab]').forEach(b => {
-      const k = b.dataset.cab, spot = k === 'horn' ? {x:CAB.wheel.x,y:CAB.wheel.y,r:.045} : CAB[k];
-      if (k === 'radio') {
-        const [x0,y0] = toScreen(spot.x0,spot.y0,m), [x1,y1] = toScreen(spot.x1,spot.y1,m);
-        Object.assign(b.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px'});
-      } else {
-        const [x,y] = toScreen(spot.x,spot.y,m), r = Math.max(22,spot.r * CAB.W * m.sc);
-        Object.assign(b.style,{left:(x-r)+'px',top:(y-r)+'px',width:2*r+'px',height:2*r+'px'});
-      }
+      const k = b.dataset.cab, s = CAB[k];
+      let l,t,wd,ht;
+      if (s.x0 != null) { const [a,c] = toScreen(s.x0,s.y0,m), [d,e] = toScreen(s.x1,s.y1,m); l = a; t = c; wd = d - a; ht = Math.max(26,e - c); }
+      else if (s.w) { const [cx,cy] = toScreen(s.x,s.y,m); wd = Math.max(48,s.w * m.sc); ht = Math.max(72,s.h * m.sc); l = cx - wd/2; t = cy - ht/2; }
+      else { const [cx,cy] = toScreen(s.x,s.y,m), r = Math.max(23,s.r * m.sc); l = cx - r; t = cy - r; wd = ht = 2 * r; }
+      Object.assign(b.style,{left:l+'px',top:t+'px',width:wd+'px',height:ht+'px'});
     });
+  }
+  function drawRoad(x,m,hz,by,night,dt) {
+    const w = m.w, cx = w / 2, curve = Math.sin(cab.dist * .35) * .9 + Math.sin(cab.dist * .13 + 1) * .6, head = cab.angle / 540;
+    const g = x.createLinearGradient(0,0,0,hz);
+    g.addColorStop(0,night ? '#0f1640' : '#3ea0ff'); g.addColorStop(1,night ? '#4a3a78' : '#bfe6ff');
+    x.fillStyle = g; x.fillRect(0,0,w,hz + 2);
+    x.fillStyle = night ? '#fff8d8' : '#fff1a0'; x.beginPath(); x.arc(w * .82 - head * w * .3,hz * .35,Math.max(8,hz * .16),0,Math.PI * 2); x.fill();
+    if (night) { x.fillStyle = '#fff'; for (let i = 0; i < 26; i++) { x.globalAlpha = .35 + .35 * Math.sin(cab.t * 2 + i); x.fillRect((i * 97.3 + w * 4 - head * w * .3) % w,(i * 41.7) % (hz * .8),2,2); } x.globalAlpha = 1; }
+    x.fillStyle = night ? '#ffffff1a' : '#ffffffe0';
+    for (let i = 0; i < 4; i++) { const ccx = ((i * w * .33 - cab.t * 6 - head * w * .5) % (w + 160) + w + 160) % (w + 160) - 80, cy = hz * (.25 + (i % 2) * .2); x.beginPath(); x.ellipse(ccx,cy,34,9,0,0,Math.PI*2); x.ellipse(ccx + 19,cy - 6,22,10,0,0,Math.PI*2); x.fill(); }
+    x.fillStyle = night ? '#1d2b45' : '#6fbf6a'; x.beginPath(); x.moveTo(0,hz);
+    for (let i = 0; i <= 30; i++) x.lineTo(i / 30 * w,hz - 8 - 8 * Math.sin(i * .7 + head * 4 + cab.dist * .05));
+    x.lineTo(w,hz); x.fill();
+    x.fillStyle = night ? '#173022' : '#58b05a'; x.fillRect(0,hz,w,m.h - hz);
+    const N = 50, half = s => w * .62 * s + w * .004, centre = s => cx + curve * (1 - s) * (1 - s) * w * .22 - head * w * .18 * (1 - s) - cab.lat * half(s) * 2;
+    for (let i = N; i > 0; i--) {
+      const s0 = (i - 1) / N, s1 = i / N, z1 = 1 / (s1 + .02);
+      const y0 = hz + (by - hz) * s0 * s0, y1 = hz + (by - hz) * s1 * s1;
+      const c0 = centre(s0 * s0), c1 = centre(s1 * s1), h0 = half(s0 * s0), h1 = half(s1 * s1);
+      const band = Math.floor(z1 * 1.2 + cab.dist * 6) % 2 === 0;
+      x.fillStyle = band ? (night ? '#1c2a21' : '#60b45b') : (night ? '#1a2620' : '#5aae57'); x.fillRect(0,y0,w,y1 - y0 + 1);
+      x.fillStyle = band ? '#e8433f' : '#f4f4f4';
+      x.beginPath(); x.moveTo(c0 - h0 * 1.12,y0); x.lineTo(c0 + h0 * 1.12,y0); x.lineTo(c1 + h1 * 1.12,y1); x.lineTo(c1 - h1 * 1.12,y1); x.fill();
+      x.fillStyle = night ? (band ? '#2c2f36' : '#292c33') : (band ? '#5d6168' : '#575b62');
+      x.beginPath(); x.moveTo(c0 - h0,y0); x.lineTo(c0 + h0,y0); x.lineTo(c1 + h1,y1); x.lineTo(c1 - h1,y1); x.fill();
+      if (band) { x.fillStyle = '#ffd34d'; const a0 = h0 * .035, a1 = h1 * .035; x.beginPath(); x.moveTo(c0 - a0,y0); x.lineTo(c0 + a0,y0); x.lineTo(c1 + a1,y1); x.lineTo(c1 - a1,y1); x.fill(); }
+    }
+    for (let i = 0; i < 10; i++) {
+      const zz = ((i * 2.3 - cab.dist * 6) % 23 + 23) % 23 + .6, ss = Math.min(1,1.1 / zz), side = i % 2 ? 1 : -1;
+      const yy = hz + (by - hz) * ss * ss, xx = centre(ss * ss) + side * half(ss * ss) * (1.6 + (i % 3) * .35), sz = 3 + ss * ss * 60;
+      if (i % 5 === 4) { x.strokeStyle = '#ffffff99'; x.lineWidth = 1; x.beginPath(); x.moveTo(xx,yy); x.lineTo(xx,yy - sz * 1.4); x.stroke(); x.fillStyle = ['#ff5d8f','#ffd34d','#7cc7ff'][i % 3]; x.beginPath(); x.ellipse(xx,yy - sz * 1.7,sz * .35,sz * .45,0,0,Math.PI*2); x.fill(); continue; }
+      x.fillStyle = '#5b3a22'; x.fillRect(xx - sz * .08,yy - sz * .5,sz * .16,sz * .5);
+      x.fillStyle = night ? '#163a26' : '#2f8f46'; x.beginPath(); x.moveTo(xx,yy - sz * 2); x.lineTo(xx - sz * .7,yy - sz * .4); x.lineTo(xx + sz * .7,yy - sz * .4); x.fill();
+    }
+    if (night && garage.lights) {
+      const bg = x.createLinearGradient(0,by,0,hz); bg.addColorStop(0,'#fff6c860'); bg.addColorStop(1,'#fff6c800');
+      x.fillStyle = bg; x.beginPath(); x.moveTo(cx - w * .25,by); x.lineTo(cx - w * .1,hz + 4); x.lineTo(cx + w * .1,hz + 4); x.lineTo(cx + w * .25,by); x.fill();
+    }
+    const steer = clamp(cab.angle / 180,-1.5,1.5);
+    cab.lat = clamp(cab.lat + (steer * .55 - curve * .5) * cab.speed * dt * (cab.gear === 'R' ? -1 : 1),-1.2,1.2);
+    const off = Math.abs(cab.lat) > .55;
+    if (off && cab.speed > .15) {
+      cab.speed *= 1 - dt * .9;
+      if ((cab.offT -= dt) < 0) { cab.offT = 3; notify(cab.lat > 0 ? 'Bumpy! Turn the wheel LEFT to get back on the road' : 'Bumpy! Turn the wheel RIGHT to get back on the road'); }
+    }
+    return off;
   }
   function drawCabin(dt) {
     const cv = $('cabinCanvas'); if (!cv || currentScreen !== 'cabin') return;
     const dpr = Math.min(2,window.devicePixelRatio || 1), m = cabMap();
-    if (cv.width !== Math.round(m.w * dpr)) { cv.width = Math.round(m.w * dpr); cv.height = Math.round(m.h * dpr); placeHotspots(); }
+    if (cv.width !== Math.round(m.w * dpr) || cv.height !== Math.round(m.h * dpr)) { cv.width = Math.round(m.w * dpr); cv.height = Math.round(m.h * dpr); placeHotspots(); }
     const x = cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0);
     cab.t += dt;
-    // physics
     const max = cab.gear === 'R' ? .45 : cab.hi ? 1 : .6;
-    const moving = garage.engine && (cab.gear === 'D' || cab.gear === 'R') && cab.gas;
-    cab.speed += ((moving ? max : 0) - cab.speed) * Math.min(1,dt * (moving ? .9 : 1.6));
-    if (cab.speed < .005) cab.speed = 0;
-    cab.dist += cab.speed * dt * (cab.gear === 'R' ? -1 : 1);
-    if (!cab.drag) cab.angle += (0 - cab.angle) * Math.min(1,dt * 2.2);
+    const moving = garage.engine && cab.gear !== 'N' && cab.gas;
+    cab.speed += ((moving ? max : 0) - cab.speed) * Math.min(1,dt * (moving ? .8 : 1.6));
+    if (cab.speed < .01) cab.speed = 0;
+    cab.dist += cab.speed * dt;
+    cab.lat; if (!cab.drag) cab.angle += (0 - cab.angle) * Math.min(1,dt * 1.6);
     setDriveSound(cab.speed);
     if (cab.gear === 'R' && garage.engine && (cab.beepT -= dt) < 0) { cab.beepT = .8; playSound('beep'); }
-    // sky + scenery
-    const night = garage.lights;
-    const g = x.createLinearGradient(0,0,0,m.h * .5);
-    g.addColorStop(0,night ? '#1b2350' : '#5fb6ff'); g.addColorStop(1,night ? '#6b4f8f' : '#ccecff');
-    x.fillStyle = g; x.fillRect(0,0,m.w,m.h);
-    const steer = cab.angle / 540, sway = steer * m.w * .08;
-    x.fillStyle = night ? '#fff8d0' : '#fff3a8';
-    x.beginPath(); x.arc(m.w * .82 - sway * .3,m.h * .07,m.h * .05,0,Math.PI*2); x.fill();
-    if (night) { x.fillStyle = '#fff'; for (let i = 0; i < 18; i++) { const sx = (i * 97.3 % m.w), sy = (i * 41.7 % (m.h * .2)); x.globalAlpha = .4 + .4 * Math.sin(cab.t * 2 + i); x.fillRect(sx,sy,2,2); } x.globalAlpha = 1; }
-    x.fillStyle = night ? '#ffffff22' : '#ffffffd0';
-    for (let i = 0; i < 4; i++) { const cx = ((i * 180 - cab.t * 8 - cab.dist * 60 - sway) % (m.w + 200) + m.w + 200) % (m.w + 200) - 100; x.beginPath(); x.ellipse(cx,m.h * (.05 + i % 2 * .05),46,12,0,0,Math.PI*2); x.ellipse(cx + 26,m.h * (.04 + i % 2 * .05),30,13,0,0,Math.PI*2); x.fill(); }
-    const hz = m.h * .16;
-    x.fillStyle = night ? '#24324a' : '#7cc576';
-    x.beginPath(); x.moveTo(0,hz);
-    for (let i = 0; i <= 24; i++) { const px = i / 24 * m.w; x.lineTo(px,hz - 14 - 10 * Math.sin(i * .9 + cab.dist * 2 + steer * 3)); }
-    x.lineTo(m.w,m.h); x.lineTo(0,m.h); x.fill();
-    // passing trees on both sides of the open cab
-    for (let i = 0; i < 6; i++) {
-      const ph = ((cab.dist * 1.6 + i / 6) % 1 + 1) % 1, side = i % 2 ? 1 : -1;
-      const tx = m.w / 2 + side * (m.w * .1 + ph * ph * m.w * .9) - sway, ty = hz + ph * m.h * .25, s = 6 + ph * ph * 60;
-      x.fillStyle = night ? '#16301f' : '#2f8f46';
-      x.beginPath(); x.moveTo(tx,ty - s * 2.2); x.lineTo(tx - s,ty); x.lineTo(tx + s,ty); x.fill();
-    }
+    cab.fade = Math.min(1,cab.fade + dt * 6);
+    const shake = garage.engine ? Math.sin(cab.t * 60) * .3 + cab.speed * Math.sin(cab.t * 23) * 1.1 : 0;
+    const sc = m.sc, P = (px,py) => [(px - CAB.x0) * sc, m.top + py * sc];
+    const hz = Math.max(14,(m.top + 140 * sc) * .45) + shake, by = m.top + 300 * sc;
+    const off = drawRoad(x,m,hz,by,garage.lights,dt);
     if (!cab.ready) return;
-    // truck interior photo
-    const sx = CAB.vx0 * cab.img.width, sw = (CAB.vx1 - CAB.vx0) * cab.img.width;
-    const shake = garage.engine ? (Math.sin(cab.t * 60) * .35 + cab.speed * Math.sin(cab.t * 23) * 1.2) : 0;
-    x.save(); x.translate(0,shake);
-    x.drawImage(cab.img,sx,0,sw,cab.img.height,0,0,m.w,m.h);
-    const sc = m.w / sw, P = (fx,fy) => [(fx * cab.img.width - sx) * sc, fy * cab.img.height * sc];
-    // hood lamps + headlight beam glow
-    if (garage.lights || garage.engine) for (const [fx,fy] of CAB.lamps) {
-      const [lx,ly] = P(fx,fy), r = (garage.lights ? 30 : 16) * sc * 2.2;
-      const rg = x.createRadialGradient(lx,ly,0,lx,ly,r); rg.addColorStop(0,'#fff3c0'); rg.addColorStop(.25,'#ffb03acc'); rg.addColorStop(1,'#ff8a0000');
-      x.globalCompositeOperation = 'lighter'; x.fillStyle = rg; x.beginPath(); x.arc(lx,ly,r,0,Math.PI*2); x.fill(); x.globalCompositeOperation = 'source-over';
+    const ofs = off && cab.speed > .1 ? Math.sin(cab.t * 40) * 2.5 : 0;
+    x.save(); x.translate(0,shake + ofs);
+    const draw = (im,a) => { x.globalAlpha = a; x.drawImage(im,CAB.x0,0,CAB.x1 - CAB.x0,CAB.y1,0,m.top,m.w,CAB.y1 * sc); x.globalAlpha = 1; };
+    draw(cab.imgs[cab.prevGear],1);
+    if (cab.prevGear !== cab.gear) draw(cab.imgs[cab.gear],cab.fade);
+    if (cab.fade >= 1) cab.prevGear = cab.gear;
+    // hood lamps: lit with the lights, dark when off
+    for (const [lx0,ly0] of CAB.lamps) {
+      const [lx,ly] = P(lx0,ly0), r = 26 * sc;
+      if (garage.lights) { const rg = x.createRadialGradient(lx,ly,0,lx,ly,r * 3); rg.addColorStop(0,'#fff3c0'); rg.addColorStop(.3,'#ffb03acc'); rg.addColorStop(1,'#ff8a0000'); x.globalCompositeOperation = 'lighter'; x.fillStyle = rg; x.beginPath(); x.arc(lx,ly,r * 3,0,Math.PI*2); x.fill(); x.globalCompositeOperation = 'source-over'; }
+      else { x.fillStyle = garage.engine ? '#2a160088' : '#1a0d00c0'; x.beginPath(); x.ellipse(lx,ly,r * 1.15,r * .75,0,0,Math.PI*2); x.fill(); }
     }
-    // wheel: patch the inside of the rim, keep the gauges, then draw the rotating wheel
-    const [wcx,wcy] = P(CAB.wheel.x,CAB.wheel.y), ri = CAB.wheel.ri * cab.img.width * sc;
-    x.save(); x.beginPath(); x.arc(wcx,wcy,ri,0,Math.PI*2); x.clip();
-    const u = cab.img.width * sc, pg = x.createLinearGradient(0,wcy - ri,0,wcy + ri);
-    pg.addColorStop(0,'#121315'); pg.addColorStop(1,'#26272a'); x.fillStyle = pg;
-    x.fillRect(wcx - ri,wcy - .05 * u,ri * 2,.1 * u); x.fillRect(wcx - .055 * u,wcy,.11 * u,ri);
-    x.beginPath(); x.arc(wcx,wcy,CAB.wheel.hub * u * 1.05,0,Math.PI*2); x.fill();
-    x.restore();
-    const [gx0,gy0] = P(CAB.gauges.x0,CAB.gauges.y0), [gx1,gy1] = P(CAB.gauges.x1,CAB.gauges.y1);
-    if (garage.engine) {
-      // live speed readout over the printed "0"
-      const [sx2,sy2] = P(CAB.gauge.x,CAB.gauge.y), kmh = Math.round(cab.speed * (cab.hi ? 7 : 4));
-      x.fillStyle = '#07090c'; x.beginPath(); x.arc(sx2,sy2,16 * sc * 1.7,0,Math.PI*2); x.fill();
-      x.fillStyle = '#fff'; x.font = `800 ${Math.round(20 * sc * 1.7)}px Manrope, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(String(kmh),sx2,sy2); x.font = `700 ${Math.round(6 * sc * 1.7)}px system-ui`; x.fillStyle = '#8fd3ff'; x.fillText(cab.gear,sx2,sy2 + 14 * sc * 1.7);
-    } else { x.fillStyle = '#000000b0'; x.fillRect(gx0,gy0,gx1 - gx0,gy1 - gy0); }
+    // steering wheel: cover the photo's spokes, then draw the wheel turned
+    const W = CAB.wheel, [wcx,wcy] = P(W.x,W.y);
+    x.save(); x.beginPath(); x.arc(wcx,wcy,W.ri * sc,0,Math.PI*2); x.clip();
+    const pg = x.createLinearGradient(0,wcy - W.ri * sc,0,wcy + W.ri * sc); pg.addColorStop(0,'#1a1b1e'); pg.addColorStop(1,'#0f1012'); x.fillStyle = pg;
+    x.fillRect(wcx - W.ri * sc,wcy - W.band * sc,W.ri * 2 * sc,W.band * 2 * sc); x.fillRect(wcx - W.spoke * sc,wcy,W.spoke * 2 * sc,W.ri * sc);
+    x.beginPath(); x.arc(wcx,wcy,W.hub * 1.1 * sc,0,Math.PI*2); x.fill(); x.restore();
     const sp = cab.wheelSprite, ss = sp.width * sc;
     x.save(); x.translate(wcx,wcy); x.rotate(cab.angle * Math.PI / 180); x.drawImage(sp,-ss/2,-ss/2,ss,ss); x.restore();
-    // radio screen
-    const [rx0,ry0] = P(CAB.radio.x0,CAB.radio.y0), [rx1,ry1] = P(CAB.radio.x1,CAB.radio.y1), rw = rx1 - rx0, rh = ry1 - ry0;
-    if (!garage.engine) { x.fillStyle = '#050607'; x.fillRect(rx0 + rw * .03,ry0 + rh * .08,rw * .94,rh * .84); }
-    else if (radio.on) {
-      x.fillStyle = '#0a0f1c'; x.fillRect(rx0 + rw * .03,ry0 + rh * .08,rw * .94,rh * .84);
-      for (let i = 0; i < 12; i++) { const bh = rh * (.12 + .4 * Math.abs(Math.sin(cab.t * (3 + i % 4) + i))); x.fillStyle = i % 3 ? '#ff4d6d' : '#ffd166'; x.fillRect(rx0 + rw * (.1 + i * .066),ry0 + rh * .78 - bh,rw * .045,bh); }
-      x.fillStyle = '#fff'; x.font = `800 ${Math.max(8,rh * .17)}px Manrope, system-ui`; x.textAlign = 'left'; x.textBaseline = 'top';
-      x.fillText(radio.current().name,rx0 + rw * .1,ry0 + rh * .14);
+    // radio display
+    const [rx0,ry0] = P(944,478), [rx1,ry1] = P(1064,513), rw = rx1 - rx0, rh = ry1 - ry0;
+    x.fillStyle = '#05070b'; x.fillRect(rx0,ry0,rw,rh);
+    if (garage.engine) {
+      if (radio.on) { for (let i = 0; i < 16; i++) { const bh = rh * (.15 + .7 * Math.abs(Math.sin(cab.t * (3 + i % 4) + i))); x.fillStyle = i % 3 ? '#ff4d6d' : '#ffd166'; x.fillRect(rx0 + rw * (.04 + i * .06),ry1 - bh,rw * .04,bh); } }
+      else { x.fillStyle = '#9fdcff'; x.font = `800 ${rh * .5}px Manrope, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('RADIO',rx0 + rw / 2,ry0 + rh / 2); }
     }
-    // power, light and speed switch glows
-    const glow = (spot,col,on) => { if (!on) return; const [px,py] = P(spot.x,spot.y), r = spot.r * cab.img.width * sc * 1.8; const rg = x.createRadialGradient(px,py,r * .3,px,py,r); rg.addColorStop(0,col); rg.addColorStop(1,'transparent'); x.globalCompositeOperation = 'lighter'; x.fillStyle = rg; x.beginPath(); x.arc(px,py,r,0,Math.PI*2); x.fill(); x.globalCompositeOperation = 'source-over'; };
-    glow(CAB.power,'#ff3040aa',garage.engine);
-    glow(CAB.light,'#9fdcffaa',garage.lights);
-    glow(CAB.speed,'#9dff9daa',cab.hi && garage.engine);
-    if (!garage.engine && Math.sin(cab.t * 5) > 0) glow(CAB.power,'#ffffff55',true);
+    // windshield heads-up display
+    if (garage.engine) {
+      const [hx,hy] = P(CAB.hud.x,CAB.hud.y), kmh = Math.round(cab.speed * (cab.hi ? 7 : 4));
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = '#ffffffe6'; x.font = `800 ${Math.max(16,44 * sc)}px Manrope, system-ui, sans-serif`; x.fillText(String(kmh),hx,hy - 4 * sc);
+      x.font = `800 ${Math.max(8,16 * sc)}px Manrope, system-ui, sans-serif`;
+      x.fillStyle = cab.gear === 'R' ? '#ff8088' : cab.gear === 'D' ? '#7cf0b8' : '#9fdcff';
+      x.fillText(`${cab.gear} · KM/H · ${cab.hi ? 'HIGH' : 'LOW'}`,hx,hy + 30 * sc);
+      if (radio.on) { x.fillStyle = '#ffd166'; x.fillText('♪ ' + radio.current().name,hx,hy - 38 * sc); }
+    }
+    // switch glows + pressed pedal
+    const glow = (k,col,on,mult = 1.8) => { if (!on) return; const s = CAB[k], [px,py] = P(s.x,s.y), r = (s.r || 50) * sc * mult; const rg = x.createRadialGradient(px,py,r * .3,px,py,r); rg.addColorStop(0,col); rg.addColorStop(1,'transparent'); x.globalCompositeOperation = 'lighter'; x.fillStyle = rg; x.beginPath(); x.arc(px,py,r,0,Math.PI*2); x.fill(); x.globalCompositeOperation = 'source-over'; };
+    glow('power','#ff3040aa',garage.engine);
+    glow('light','#ffd08acc',garage.lights);
+    glow('speed','#9dff9daa',cab.hi && garage.engine);
+    if (cab.gas) { const [px,py] = P(CAB.pedal.x,CAB.pedal.y); x.fillStyle = '#0006'; x.beginPath(); x.ellipse(px,py + 4,CAB.pedal.r * .6 * sc,CAB.pedal.r * 1.05 * sc,0,0,Math.PI*2); x.fill(); }
+    // coach ring on the control to use next
+    const step = !cab.coachDone && COACH[cab.coach];
+    if (step) {
+      const k = step.at, s = k === 'wheel' ? {x:W.x,y:W.y,r:W.r} : k === 'radio' ? {x:987,y:500,r:90} : CAB[k];
+      const [px,py] = P(s.x,s.y), base = (s.r || 70) * sc + 8, pulse = (cab.t * 1.4) % 1;
+      x.strokeStyle = `rgba(124,240,184,${1 - pulse})`; x.lineWidth = 3;
+      x.beginPath(); if (k === 'shifter') { (x.roundRect || x.rect).call(x,px - 34 * sc - 8,py - 98 * sc - 8,68 * sc + 16,196 * sc + 16,12); } else x.arc(px,py,base + pulse * 14,0,Math.PI*2); x.stroke();
+      if (k === 'shifter') { x.fillStyle = '#7cf0b8'; x.font = `800 ${Math.max(11,30 * sc)}px Manrope, system-ui`; x.textAlign = 'center'; x.fillText(step.say.includes('UP') ? '▲' : '▼',px + 70 * sc,py); }
+    }
     x.restore();
+    coachStep();
   }
   function setGear(gear) {
     if (gear === cab.gear) return;
-    if (gear !== 'P' && !garage.engine) { notify('Press the red power button first!'); playSound('fob'); $('cockpit').classList.add('hint-power'); setTimeout(() => $('cockpit').classList.remove('hint-power'),1600); renderShifter(); return; }
-    cab.gear = gear; playSound('shift');
+    if (gear !== 'N' && !garage.engine) { notify('Press the red power button first!'); playSound('fob'); return; }
+    cab.prevGear = cab.gear; cab.gear = gear; cab.fade = 0; playSound('shift');
     if (gear === 'R') cab.beepT = 0;
-    notify({P:'Park — truck is resting',R:'Reverse — beep beep, look behind you!',N:'Neutral',D:'Drive — hold GO to roll!'}[gear]);
-    renderShifter();
-  }
-  function renderShifter() {
-    const order = ['P','R','N','D'], i = order.indexOf(cab.gear);
-    $('shiftKnob').style.setProperty('--pos',i);
-    document.querySelectorAll('[data-shift]').forEach(b => b.classList.toggle('on',b.dataset.shift === cab.gear));
-    $('cabinGas').disabled = false;
-    $('cabinGas').classList.toggle('ready',garage.engine && (cab.gear === 'D' || cab.gear === 'R'));
+    notify({R:'R — Reverse. Beep beep, look behind you!',N:'N — Neutral. The truck is resting.',D:'D — Drive. Press the pedal to go!'}[gear]);
   }
   function initCabin() {
-    const img = new Image(); img.src = ROOT + 'driver-view.png';
-    img.decode ? img.decode().then(() => cabinImageReady(img),() => img.onload = () => cabinImageReady(img)) : (img.onload = () => cabinImageReady(img));
+    loadCabin();
     const cock = $('cockpit');
-    document.querySelectorAll('[data-cab]').forEach(b => b.addEventListener('click',e => {
-      const k = b.dataset.cab;
-      if (k === 'horn') { if (e.detail === 0) doGarageAction('horn'); }
-      else if (k === 'power') { doGarageAction('engine'); if (!garage.engine) { cab.gear = 'P'; cab.speed = 0; radio.on && toggleRadio(false); } renderShifter(); }
+    const act = (k,e) => {
+      if (k === 'power') { doGarageAction('engine'); if (!garage.engine) { if (cab.gear !== 'N') { cab.prevGear = cab.gear; cab.gear = 'N'; cab.fade = 0; } cab.gas = false; if (radio.on) toggleRadio(false); } }
       else if (k === 'light') doGarageAction('lights');
-      else if (k === 'speed') { if (!garage.engine) { notify('Press the red power button first!'); return; } cab.hi = !cab.hi; playSound('click'); notify(cab.hi ? 'HIGH speed — zoom!' : 'LOW speed — nice and gentle'); }
+      else if (k === 'speed') { if (!garage.engine) { notify('Press the red power button first!'); return; } cab.hi = !cab.hi; cab.hiTouched = true; playSound('click'); notify(cab.hi ? 'HIGH — faster! Hold on tight.' : 'LOW — nice and gentle.'); }
       else if (k === 'radio') { if (!garage.engine) { notify('Turn on the truck to play the radio'); return; } toggleRadio(); }
-    }));
-    // steering: drag anywhere on the wheel
-    const wheelHit = e => {
-      const r = cock.getBoundingClientRect(), m = cabMap(), [cx,cy] = toScreen(CAB.wheel.x,CAB.wheel.y,m);
-      const dx = e.clientX - r.left - cx, dy = e.clientY - r.top - cy;
-      return { dx, dy, d: Math.hypot(dx,dy), R: CAB.wheel.r * CAB.W * m.sc };
+      else if (k === 'radioBtns') {
+        if (!garage.engine) { notify('Turn on the truck to play the radio'); return; }
+        const r = e.currentTarget.getBoundingClientRect(), i = clamp(Math.floor((e.clientX - r.left) / r.width * 5),0,4);
+        if (i === 0) radio.tune(-1); else if (i === 2 || i === 3) radio.tune(1); else toggleRadio();
+      }
+      else if (k === 'horn') { cab.honked = true; doGarageAction('horn'); }
     };
+    document.querySelectorAll('[data-cab]').forEach(b => {
+      const k = b.dataset.cab;
+      if (k === 'pedal') {
+        const hold = on => e => { e.preventDefault(); cab.gas = on;
+          if (on && !garage.engine) notify('Press the red power button first!');
+          else if (on && cab.gear === 'N') notify('Push the shifter UP to D first!'); };
+        b.addEventListener('pointerdown',hold(true)); ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev,hold(false)));
+        return;
+      }
+      if (k === 'shifter') {
+        const pick = e => { const r = b.getBoundingClientRect(), f = (e.clientY - r.top) / r.height; setGear(f < .38 ? 'D' : f > .62 ? 'R' : 'N'); };
+        b.addEventListener('pointerdown',e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.dragging = true; pick(e); });
+        b.addEventListener('pointermove',e => { if (b.dragging) pick(e); });
+        b.addEventListener('pointerup',() => b.dragging = false);
+        b.addEventListener('keydown',e => { const c = GEARS.indexOf(cab.gear); if (e.key === 'ArrowUp') setGear(GEARS[Math.max(0,c - 1)]); if (e.key === 'ArrowDown') setGear(GEARS[Math.min(2,c + 1)]); });
+        return;
+      }
+      if (k === 'horn') { b.addEventListener('click',e => { if (e.detail === 0) act(k,e); }); return; }
+      b.addEventListener('click',e => act(k,e));
+    });
+    // steering: drag the rim or spokes; a tap in the middle honks
+    const hit = e => { const r = cock.getBoundingClientRect(), m = cabMap(), [cx,cy] = toScreen(CAB.wheel.x,CAB.wheel.y,m); const dx = e.clientX - r.left - cx, dy = e.clientY - r.top - cy; return { dx, dy, d: Math.hypot(dx,dy), R: CAB.wheel.r * m.sc, H: CAB.horn.r * m.sc }; };
     cock.addEventListener('pointerdown',e => {
-      const h = wheelHit(e);
-      if (h.d > h.R * 1.15) return;
-      cab.drag = { last: Math.atan2(h.dy,h.dx), id: e.pointerId, hub: h.d < CAB.wheel.hub * CAB.W * cabMap().sc * 1.3 }; cab.dragMoved = false;
+      if (e.target.closest('[data-cab]:not([data-cab="horn"])')) return;
+      const h = hit(e); if (h.d > h.R * 1.15) return;
+      e.preventDefault();
+      cab.drag = { last: Math.atan2(h.dy,h.dx), id: e.pointerId, hub: h.d < h.H }; cab.dragMoved = false;
       cock.setPointerCapture?.(e.pointerId);
     });
     cock.addEventListener('pointermove',e => {
       if (!cab.drag || e.pointerId !== cab.drag.id) return;
-      const h = wheelHit(e), a = Math.atan2(h.dy,h.dx);
-      let d = a - cab.drag.last; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
-      cab.drag.last = a;
-      if (Math.abs(d) > .01) cab.dragMoved = true;
-      cab.angle = clamp(cab.angle + d * 180 / Math.PI,-540,540);
+      const h = hit(e); if (h.d < 10) return;
+      const a = Math.atan2(h.dy,h.dx); let d = a - cab.drag.last;
+      if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+      cab.drag.last = a; if (Math.abs(d) > .02) cab.dragMoved = true;
+      cab.angle = clamp(cab.angle + d * 180 / Math.PI,-300,300);
+      if (cab.speed > 0) cab.steered += Math.abs(d);
     });
-    const end = e => { if (cab.drag) { if (e.type === 'pointerup' && cab.drag.hub && !cab.dragMoved) doGarageAction('horn'); cab.drag = null; cab.dragMoved = false; } };
+    const end = e => { if (cab.drag) { if (e.type === 'pointerup' && cab.drag.hub && !cab.dragMoved) act('horn',e); cab.drag = null; } };
     cock.addEventListener('pointerup',end); cock.addEventListener('pointercancel',end);
-    // shifter: tap a gear or slide the knob
-    document.querySelectorAll('[data-shift]').forEach(b => b.addEventListener('click',e => { if (e.detail === 0) setGear(b.dataset.shift); }));
-    const gate = $('shiftGate');
-    const gearAt = e => { const r = gate.getBoundingClientRect(); setGear(['P','R','N','D'][clamp(Math.floor((e.clientY - r.top) / r.height * 4),0,3)]); };
-    gate.addEventListener('pointerdown',e => { e.preventDefault(); gate.setPointerCapture?.(e.pointerId); gate.dragging = true; gearAt(e); });
-    gate.addEventListener('pointermove',e => { if (gate.dragging) gearAt(e); });
-    gate.addEventListener('pointerup',() => gate.dragging = false);
-    const gas = $('cabinGas');
-    const hold = on => e => { e.preventDefault(); cab.gas = on; gas.classList.toggle('held',on);
-      if (on && !garage.engine) notify('Press the red power button first!');
-      else if (on && cab.gear === 'P') notify('Move the shifter to D first!'); };
-    gas.addEventListener('pointerdown',hold(true)); ['pointerup','pointerleave','pointercancel'].forEach(ev => gas.addEventListener(ev,hold(false)));
-    $('radioPrev').addEventListener('click',() => radio.tune(-1));
-    $('radioNext').addEventListener('click',() => radio.tune(1));
-    $('radioPlay').addEventListener('click',() => { if (!garage.engine) { notify('Turn on the truck to play the radio'); return; } toggleRadio(); });
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { const cv = $('cabinCanvas'); cv.width = 0; }).observe(cock);
-    renderShifter(); renderRadio();
+    $('cabCoach').addEventListener('click',() => { if (cab.coachDone) { cab.coachDone = false; cab.coach = 0; } showCoach(true); });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(placeHotspots).observe(cock);
+    showCoach(false); renderRadio();
   }
+  function renderShifter() {}
   function init() {
     setDeliveryText();
     initSpin();

@@ -55,35 +55,36 @@
 /* ===== Inside view ===== */
 #cabin{display:flex;flex-direction:column;gap:12px}
 #cabin[hidden]{display:none}
-.cockpit{flex:none;position:relative;width:100%;aspect-ratio:1.386;border-radius:20px;overflow:hidden;background:#0b0d10;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 20px 60px #000a;border:1px solid #ffffff12}
 .cockpit canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cockpit .hot{position:absolute;z-index:2;border:0;background:transparent;border-radius:50%;padding:0;-webkit-tap-highlight-color:transparent}
 .cockpit .hot:active{background:#ffffff22}
 .cockpit .hot-radio{border-radius:6px}
+.cockpit .hot-shifter{border-radius:10px;touch-action:none;z-index:3}
 .cockpit.hint-power .hot-power{animation:ping .5s ease 3;box-shadow:0 0 0 3px #fff}
 @keyframes ping{50%{box-shadow:0 0 0 10px #ff304066}}
-.cab-hint{position:absolute;z-index:1;bottom:8px;left:50%;transform:translateX(-50%);font:800 8px/1 'Manrope',system-ui;letter-spacing:.16em;color:#c7ccd3;background:#090b0ec0;padding:7px 11px;border-radius:99px;white-space:nowrap;pointer-events:none}
-.cabin-controls{display:grid;grid-template-columns:92px 1fr;gap:12px}
-.shifter{background:#131519;border:1px solid #ffffff12;border-radius:18px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px}
-.shifter small{font:800 8px 'Manrope';letter-spacing:.16em;color:#8c929b}
-.shift-gate{position:relative;width:100%;height:150px;display:grid;grid-template-rows:repeat(4,1fr);background:#07080a;border-radius:14px;touch-action:none;box-shadow:inset 0 2px 10px #000}
-.shift-gate button{position:relative;z-index:2;border:0;background:transparent;color:#6d737b;font:800 22px/1 'Manrope',system-ui;transition:color .2s}
-.shift-gate button.on{color:#fff}
-.shift-gate button[data-shift="R"].on{color:#ff6b74}
-.shift-gate button[data-shift="D"].on{color:#7cf0b8}
-.shift-knob{--pos:0;position:absolute;z-index:1;left:6px;right:6px;height:calc(25% - 8px);top:calc(var(--pos)*25% + 4px);border-radius:11px;background:linear-gradient(#3a3e45,#1d2025);box-shadow:0 6px 16px #000c,inset 0 1px 0 #ffffff30;transition:top .22s cubic-bezier(.3,1.5,.5,1)}
-.cabin-right{display:flex;flex-direction:column;gap:12px;min-width:0}
-.radio-card{background:linear-gradient(135deg,#251a2b,#131519);border:1px solid #ffffff12;border-radius:18px;padding:11px 12px;display:flex;flex-direction:column;gap:8px}
-.radio-info{display:flex;flex-direction:column;gap:4px;min-width:0}
-.radio-info strong{font:800 18px/1.1 'Manrope',system-ui;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.radio-info small{font-size:11px;color:#b9bec6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.radio-buttons{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px}
-.radio-buttons button{min-height:42px;border-radius:12px;border:1px solid #ffffff16;background:#1d2026;color:#fff;font-size:18px}
+
+.cabin-controls{display:grid;grid-template-columns:1fr 118px;gap:10px}
+.radio-card{background:linear-gradient(135deg,#251a2b,#131519);border:1px solid #ffffff12;border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.radio-info{display:flex;align-items:baseline;gap:8px;min-width:0}
+.radio-info .micro{flex:none}
+.radio-info strong{font:800 15px/1.1 'Manrope',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radio-buttons{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px}
+.radio-buttons button{min-height:44px;border-radius:12px;border:1px solid #ffffff16;background:#1d2026;color:#fff;font-size:16px}
 .radio-buttons #radioPlay{background:#e33237;border-color:#ff6b74}
-.cabin-gas{flex:1;min-height:60px;border-radius:18px;border:1px solid #ffffff16;background:#22252b;color:#9aa1aa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:none;user-select:none;-webkit-user-select:none;transition:background .2s,transform .1s}
-.cabin-gas span{font:800 30px/1 'Manrope',system-ui;letter-spacing:-.02em}
-.cabin-gas small{font:800 8px 'Manrope';letter-spacing:.16em}
-.cabin-gas.ready{background:linear-gradient(#2fbf7a,#1d8a55);color:#fff;border-color:#7cf0b8}
-.cabin-gas.held{transform:scale(.97);filter:brightness(1.15)}
+.cabin-gas{border-radius:18px;border:1px solid #ffffff16;background:#22252b;color:#9aa1aa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px;touch-action:none;user-select:none;-webkit-user-select:none;transition:background .2s,transform .1s}
+.cabin-gas span{font:800 30px/1 'Manrope',system-ui,sans-serif}
+.cabin-gas small{font:800 8px/1.3 'Manrope',system-ui,sans-serif;letter-spacing:.1em;text-align:center}
+.cabin-gas.ready{background:linear-gradient(#2fbf7a,#1d8a55);color:#fff;border-color:#7cf0b8;box-shadow:0 8px 24px #2fbf7a40}
+.cabin-gas.held{transform:scale(.96);filter:brightness(1.15)}
 @media (prefers-reduced-motion:reduce){.truck-stage.engine-on #truckImage{animation:none}}
-@media (max-height:760px){.radio-info small,.radio-info .micro{display:none}.view-toggle{margin-bottom:6px}.view-toggle button{min-height:34px;padding:8px 18px}#cabin{gap:9px}}
+@media (max-height:760px){.view-toggle{margin-bottom:6px}.view-toggle button{min-height:34px;padding:8px 18px}#cabin{gap:9px}}
+
+/* type + spacing polish */
+button,input,select,textarea{font-family:inherit}
+@media (max-width:610px){main{padding-top:10px}#garage .view-toggle{margin-bottom:4px}}
+
+/* inside view v3: the dashboard fills the screen */
+.cockpit{flex:none;position:relative;width:100%;height:calc(100svh - 236px);min-height:360px;max-height:720px;border-radius:20px;overflow:hidden;background:#0b0d10;touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid #ffffff12;box-shadow:0 20px 60px #000a}
+.cockpit .hot-round{border-radius:50%}
+.cab-hint{position:absolute;z-index:4;top:8px;left:8px;right:8px;margin:0 auto;max-width:360px;border:1px solid #7cf0b855;background:#07120ddd;color:#eafff4;font:700 12px/1.35 'DM Sans',system-ui,sans-serif;padding:8px 12px;border-radius:14px;text-align:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+@media (min-width:700px){.cockpit{height:auto;aspect-ratio:1.25}}
