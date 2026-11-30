@@ -1,0 +1,89 @@
+/* ===== Magic layer: lights, lock show, inside view (loaded after styles.css) ===== */
+#garage .headlight-effect,#garage .truck-stage.lock-flash:after{display:none!important}
+
+/* Outside / Inside toggle */
+.view-toggle{display:flex;gap:4px;margin:0 auto 10px;padding:4px;width:max-content;background:#121418;border:1px solid #ffffff14;border-radius:99px;position:relative;z-index:6}
+.view-toggle button{border:0;background:transparent;color:#9aa1aa;font:800 11px/1 'Manrope',system-ui,sans-serif;letter-spacing:.14em;padding:10px 20px;border-radius:99px;min-height:38px}
+.view-toggle button.active{background:#f7f8fa;color:#0b0d10;box-shadow:0 4px 18px #0007}
+
+/* Light rig mirrors the truck image box */
+.light-rig{position:absolute;z-index:3;pointer-events:none;mix-blend-mode:screen}
+.light-rig[hidden]{display:none}
+.lamp{position:absolute;width:13%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.4);border-radius:50%;opacity:0;transition:opacity .35s ease,transform .45s cubic-bezier(.2,1.4,.4,1)}
+.lamp.head{background:radial-gradient(circle,#fff 0 8%,#e9f6ffee 14%,#bfe3ff66 30%,#8fc8ff22 50%,transparent 70%)}
+.lamp.head:after{content:"";position:absolute;left:-90%;right:-90%;top:47%;height:6%;background:linear-gradient(90deg,transparent,#dff1ffaa 45%,#fff 50%,#dff1ffaa 55%,transparent);filter:blur(1px);opacity:.8}
+.lamp.amber{width:7%;background:radial-gradient(circle,#fff6d8 0 10%,#ffb53acc 26%,#ff8a1a44 50%,transparent 72%)}
+.lamp.tail{width:12%;background:radial-gradient(circle,#ffd6d6 0 7%,#ff2338dd 18%,#ff102855 42%,transparent 70%)}
+.floor-pool{position:absolute;top:88%;width:70%;height:22%;transform:translate(-50%,-50%);border-radius:50%;opacity:0;background:radial-gradient(ellipse,#d9eeff55,transparent 70%);filter:blur(8px);transition:opacity .5s}
+.floor-pool.red{background:radial-gradient(ellipse,#ff203840,transparent 70%)}
+/* engine on: daytime running lamps + gentle idle shimmy */
+.truck-stage.engine-on .lamp.amber,.truck-stage.engine-on .lamp.tail{opacity:.55;transform:translate(-50%,-50%) scale(.75)}
+.truck-stage.engine-on .lamp.head{opacity:.35;transform:translate(-50%,-50%) scale(.6)}
+.truck-stage.engine-on #truckImage{animation:idle .11s linear infinite}
+@keyframes idle{50%{translate:0 .6px}}
+/* headlights on */
+.truck-stage.lights-on .lamp{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.truck-stage.lights-on .lamp.head{transform:translate(-50%,-50%) scale(1.35)}
+.truck-stage.lights-on .floor-pool{opacity:1}
+.truck-stage.lights-on .stage-glow{background:radial-gradient(ellipse,#9fd2ff22 0,transparent 69%)}
+/* lock: one bright flash; unlock: two flashes then a welcome sweep */
+.truck-stage.blink-lock .lamp{animation:blink1 .7s ease-out both}
+.truck-stage.blink-unlock .lamp{animation:blink2 1s ease-out both}
+.truck-stage.welcome .lamp.amber{animation:blink2 1s ease-out both,sweep 2s ease 1s both;animation-delay:0s,calc(1s + var(--i)*.18s)}
+.truck-stage.welcome .lamp.head{animation:blink2 1s ease-out both,glowIn 2.2s ease 1.2s both}
+@keyframes blink1{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.6)}60%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+@keyframes blink2{0%,50%{opacity:0;transform:translate(-50%,-50%) scale(.5)}10%,60%{opacity:1;transform:translate(-50%,-50%) scale(1.5)}35%,100%{opacity:0}}
+@keyframes sweep{0%{opacity:0}20%,75%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0}}
+@keyframes glowIn{0%{opacity:0}30%,70%{opacity:1;transform:translate(-50%,-50%) scale(1.3)}100%{opacity:0}}
+.truck-stage.blink-lock:before,.truck-stage.blink-unlock:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,#ffffff1a,transparent 60%);animation:wash .8s ease-out both}
+@keyframes wash{from{opacity:1}to{opacity:0}}
+
+/* Lock badge */
+.lock-badge{position:absolute;z-index:7;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;display:grid;place-items:center;pointer-events:none;opacity:0;background:#0d1014d9;border:2px solid #ffffff30;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff}
+.lock-badge svg{width:50px;height:50px}
+.lock-badge .shackle{transition:transform .35s cubic-bezier(.3,1.6,.5,1) .25s;transform-origin:44px 30px}
+.lock-badge.unlocked{color:#7cf0b8;border-color:#7cf0b866}
+.lock-badge.locked{color:#ff6b74;border-color:#ff6b7466}
+.lock-badge.unlocked .shackle{transform:translateY(-6px) rotate(-28deg)}
+.lock-badge.show{animation:badge 1.5s ease both}
+.lock-badge.show:after{content:"";position:absolute;inset:-2px;border-radius:50%;border:3px solid currentColor;animation:ripple 1s ease-out .15s both}
+@keyframes badge{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.12)}25%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(.9)}}
+@keyframes ripple{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(2.4)}}
+.quick-control[data-action="lights"].active{box-shadow:0 0 22px #9fd2ff55;border-color:#9fd2ff}
+.quick-control[data-action="lights"].active .quick-icon{color:#dff1ff;text-shadow:0 0 12px #9fd2ff}
+
+/* ===== Inside view ===== */
+#cabin{display:flex;flex-direction:column;gap:12px}
+#cabin[hidden]{display:none}
+.cockpit{flex:none;position:relative;width:100%;aspect-ratio:1.386;border-radius:20px;overflow:hidden;background:#0b0d10;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 20px 60px #000a;border:1px solid #ffffff12}
+.cockpit canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cockpit .hot{position:absolute;z-index:2;border:0;background:transparent;border-radius:50%;padding:0;-webkit-tap-highlight-color:transparent}
+.cockpit .hot:active{background:#ffffff22}
+.cockpit .hot-radio{border-radius:6px}
+.cockpit.hint-power .hot-power{animation:ping .5s ease 3;box-shadow:0 0 0 3px #fff}
+@keyframes ping{50%{box-shadow:0 0 0 10px #ff304066}}
+.cab-hint{position:absolute;z-index:1;bottom:8px;left:50%;transform:translateX(-50%);font:800 8px/1 'Manrope',system-ui;letter-spacing:.16em;color:#c7ccd3;background:#090b0ec0;padding:7px 11px;border-radius:99px;white-space:nowrap;pointer-events:none}
+.cabin-controls{display:grid;grid-template-columns:92px 1fr;gap:12px}
+.shifter{background:#131519;border:1px solid #ffffff12;border-radius:18px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.shifter small{font:800 8px 'Manrope';letter-spacing:.16em;color:#8c929b}
+.shift-gate{position:relative;width:100%;height:150px;display:grid;grid-template-rows:repeat(4,1fr);background:#07080a;border-radius:14px;touch-action:none;box-shadow:inset 0 2px 10px #000}
+.shift-gate button{position:relative;z-index:2;border:0;background:transparent;color:#6d737b;font:800 22px/1 'Manrope',system-ui;transition:color .2s}
+.shift-gate button.on{color:#fff}
+.shift-gate button[data-shift="R"].on{color:#ff6b74}
+.shift-gate button[data-shift="D"].on{color:#7cf0b8}
+.shift-knob{--pos:0;position:absolute;z-index:1;left:6px;right:6px;height:calc(25% - 8px);top:calc(var(--pos)*25% + 4px);border-radius:11px;background:linear-gradient(#3a3e45,#1d2025);box-shadow:0 6px 16px #000c,inset 0 1px 0 #ffffff30;transition:top .22s cubic-bezier(.3,1.5,.5,1)}
+.cabin-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+.radio-card{background:linear-gradient(135deg,#251a2b,#131519);border:1px solid #ffffff12;border-radius:18px;padding:11px 12px;display:flex;flex-direction:column;gap:8px}
+.radio-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.radio-info strong{font:800 18px/1.1 'Manrope',system-ui;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radio-info small{font-size:11px;color:#b9bec6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radio-buttons{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px}
+.radio-buttons button{min-height:42px;border-radius:12px;border:1px solid #ffffff16;background:#1d2026;color:#fff;font-size:18px}
+.radio-buttons #radioPlay{background:#e33237;border-color:#ff6b74}
+.cabin-gas{flex:1;min-height:60px;border-radius:18px;border:1px solid #ffffff16;background:#22252b;color:#9aa1aa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:none;user-select:none;-webkit-user-select:none;transition:background .2s,transform .1s}
+.cabin-gas span{font:800 30px/1 'Manrope',system-ui;letter-spacing:-.02em}
+.cabin-gas small{font:800 8px 'Manrope';letter-spacing:.16em}
+.cabin-gas.ready{background:linear-gradient(#2fbf7a,#1d8a55);color:#fff;border-color:#7cf0b8}
+.cabin-gas.held{transform:scale(.97);filter:brightness(1.15)}
+@media (prefers-reduced-motion:reduce){.truck-stage.engine-on #truckImage{animation:none}}
+@media (max-height:760px){.radio-info small,.radio-info .micro{display:none}.view-toggle{margin-bottom:6px}.view-toggle button{min-height:34px;padding:8px 18px}#cabin{gap:9px}}

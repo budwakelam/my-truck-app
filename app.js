@@ -51,6 +51,7 @@
     belt: 'seatbelt.mp3', drive: 'drive.mp3', brake: 'brake.mp3',
     success: 'success.mp3', collision: 'cone-hit.mp3', badge: 'badge.mp3'
   };
+  const SCREENS = ['garage','cabin','drive','parking','fun','academy','licence'];
   const storeKey = 'my-truck-v2';
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch (_) { saved = {}; }
@@ -123,70 +124,110 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, duration);
   };
-  function synth(kind) {
-    if (!soundOn) return;
+  /* ---------- Sound engine: real recordings decoded into Web Audio, with crafted fallbacks ---------- */
+  const buffers = {};
+  let master = null, audioPrimed = false, idleNode = null, driveNode = null;
+  function ac() {
     try {
-      const Context = window.AudioContext || window.webkitAudioContext;
-      if (!Context) return;
-      if (!audioContext) audioContext = new Context();
-      if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
-      const t = audioContext.currentTime;
-      const parts = {
-        lock: [[420,.08,0],[330,.1,.12]], unlock: [[440,.1,0],[650,.16,.12]],
-        start: [[130,.14,0],[180,.18,.14],[240,.2,.31]], stop: [[220,.15,0],[110,.25,.17]],
-        horn: [[335,.35,0],[410,.35,0]], doors: [[240,.13,0],[175,.11,.17]],
-        tailgate: [[160,.14,0],[240,.12,.16]], lights: [[510,.09,0],[640,.12,.1]],
-        fob: [[610,.07,0],[760,.09,.1]], belt: [[750,.08,0],[950,.1,.09]],
-        success: [[500,.13,0],[650,.13,.14],[790,.28,.28]], badge: [[475,.13,0],[600,.12,.14],[760,.15,.28],[1010,.32,.45]],
-        brake: [[190,.13,0]], collision: [[140,.23,0]], drive: [[110,.15,0]],
-        music: [[440,.2,0],[523,.2,.22],[587,.2,.45]]
-      }[kind] || [[440,.12,0]];
-      for (const [frequency,duration,delay] of parts) {
-        const osc = audioContext.createOscillator(), gain = audioContext.createGain();
-        osc.type = kind === 'horn' || kind === 'start' ? 'sawtooth' : 'sine';
-        osc.frequency.setValueAtTime(frequency,t + delay);
-        if (kind === 'start') osc.frequency.exponentialRampToValueAtTime(frequency * .76,t + delay + duration);
-        gain.gain.setValueAtTime(.0001,t + delay);
-        gain.gain.exponentialRampToValueAtTime(kind === 'horn' ? .055 : .035,t + delay + .012);
-        gain.gain.exponentialRampToValueAtTime(.0001,t + delay + duration);
-        osc.connect(gain); gain.connect(audioContext.destination);
-        osc.start(t + delay); osc.stop(t + delay + duration + .03);
+      if (!audioContext) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        audioContext = new C();
+        master = audioContext.createGain(); master.gain.value = .9; master.connect(audioContext.destination);
       }
-    } catch (_) { /* Audio is optional */ }
+      if (audioContext.state !== 'running') audioContext.resume().catch(() => {});
+    } catch (_) { return null; }
+    return audioContext;
+  }
+  function primeAudio() {
+    const c = ac(); if (!c) return;
+    if (audioPrimed) return;
+    audioPrimed = true;
+    // Let sound play even when an iPhone's silent switch is on (Safari 17+).
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+    try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1,1,22050); s.connect(c.destination); s.start(0); } catch (_) {}
+    for (const [kind,file] of Object.entries(soundFiles)) {
+      fetch(audioBase + file).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+        .then(a => new Promise((res,rej) => c.decodeAudioData(a,res,rej)))
+        .then(buf => { buffers[kind] = buf; if (kind === 'idle' && garage.engine) loopSound('idle',true); })
+        .catch(() => missingAudio.add(kind));
+    }
+    radio.probe();
+  }
+  ['pointerdown','touchend','click','keydown'].forEach(ev => document.addEventListener(ev,primeAudio,{capture:true,passive:true}));
+  function playBuffer(kind, opts = {}) {
+    const c = ac(); if (!c || !buffers[kind]) return null;
+    const src = c.createBufferSource(), g = c.createGain();
+    src.buffer = buffers[kind]; src.loop = !!opts.loop;
+    g.gain.value = opts.gain ?? .8;
+    src.connect(g); g.connect(master); src.start(0);
+    src.gainNode = g;
+    return src;
+  }
+  function tone(c, t, f, d, type, vol, f2) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f,t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2,t + d);
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t + .008); g.gain.exponentialRampToValueAtTime(.0001,t + d);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + d + .05);
+  }
+  function noise(c, t, d, vol, freq = 1800) {
+    const len = Math.max(1,Math.floor(c.sampleRate * d)), b = c.createBuffer(1,len,c.sampleRate), ch = b.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = .8; g.gain.value = vol;
+    s.buffer = b; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  function synth(kind) {
+    const c = ac(); if (!c || !soundOn) return;
+    const t = c.currentTime + .01;
+    const chirp = (at) => { tone(c,at,2650,.07,'square',.09); tone(c,at,1320,.07,'sine',.08); };
+    switch (kind) {
+      case 'lock': noise(c,t,.09,.9,900); noise(c,t+.05,.06,.6,300); chirp(t + .12); break;
+      case 'unlock': noise(c,t,.07,.8,1200); chirp(t + .08); chirp(t + .24); break;
+      case 'lights': case 'click': noise(c,t,.03,1.2,3200); noise(c,t+.035,.03,.6,1800); break;
+      case 'shift': noise(c,t,.05,1.3,700); noise(c,t+.03,.04,.8,2400); break;
+      case 'belt': noise(c,t,.03,1.2,3500); noise(c,t+.09,.04,1.2,2600); break;
+      case 'fob': tone(c,t,1900,.05,'sine',.12); break;
+      case 'beep': tone(c,t,1650,.16,'sine',.12); break;
+      case 'horn': tone(c,t,392,.32,'sawtooth',.06); tone(c,t,494,.32,'sawtooth',.05); tone(c,t+.4,392,.4,'sawtooth',.06); tone(c,t+.4,494,.4,'sawtooth',.05); break;
+      case 'start': tone(c,t,70,.5,'sawtooth',.08,140); tone(c,t+.45,140,.6,'sawtooth',.06,95); break;
+      case 'stop': tone(c,t,140,.6,'sawtooth',.06,50); break;
+      case 'doors': case 'tailgate': noise(c,t,.12,.9,500); noise(c,t+.1,.08,.8,250); break;
+      case 'success': [523,659,784].forEach((f,i) => tone(c,t + i * .12,f,.22,'triangle',.12)); break;
+      case 'badge': [523,659,784,1047].forEach((f,i) => tone(c,t + i * .13,f,.3,'triangle',.12)); break;
+      case 'sparkle': [1568,2093,2637,3136].forEach((f,i) => tone(c,t + i * .06,f,.25,'sine',.05)); break;
+      case 'brake': noise(c,t,.25,.4,2500); break;
+      case 'collision': tone(c,t,160,.25,'triangle',.15,70); break;
+      default: tone(c,t,880,.1,'sine',.08);
+    }
   }
   function playSound(kind) {
     if (!soundOn) return;
-    const file = soundFiles[kind];
-    if (!file || missingAudio.has(kind)) { synth(kind); return; }
-    const audio = new Audio(audioBase + file);
-    audio.volume = kind === 'horn' ? .65 : .48;
-    let failed = false;
-    audio.addEventListener('error', () => { if (!failed) { failed = true; missingAudio.add(kind); synth(kind); } }, { once: true });
-    audio.play().catch(() => { if (!failed) { failed = true; synth(kind); } });
+    ac();
+    if (buffers[kind]) playBuffer(kind,{gain: kind === 'horn' ? .9 : .75});
+    else synth(kind);
+    if (navigator.vibrate && ['lock','unlock','horn','start','shift'].includes(kind)) try { navigator.vibrate(kind === 'unlock' ? [25,60,25] : 30); } catch (_) {}
+  }
+  function stopNode(n, fade = .25) {
+    if (!n) return;
+    try { const t = audioContext.currentTime; n.gainNode.gain.setTargetAtTime(0,t,fade / 3); n.stop(t + fade + .05); } catch (_) {}
   }
   function loopSound(kind, on) {
-    if (kind === 'music') {
-      if (musicAudio) { musicAudio.pause(); musicAudio = null; }
-      if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-      if (!on || !soundOn) return;
-      const fallbackRadio = () => {
-        synth('music');
-        if (!musicTimer) musicTimer = setInterval(() => { if (musicOn && soundOn) synth('music'); },2100);
-      };
-      const a = new Audio(audioBase + soundFiles.music);
-      a.loop = true; a.volume = .28;
-      a.onerror = () => { missingAudio.add('music'); a.pause(); if (musicAudio === a) musicAudio = null; if(musicOn && soundOn)fallbackRadio(); };
-      if (!missingAudio.has('music')) { musicAudio = a; a.play().catch(() => { if(musicOn && soundOn)fallbackRadio(); }); }
-      else fallbackRadio();
-    }
+    if (kind === 'music') { if (on && soundOn) radio.play(); else radio.stop(); return; }
     if (kind === 'idle') {
-      if (idleAudio) { idleAudio.pause(); idleAudio = null; }
-      if (!on || !soundOn || missingAudio.has('idle')) return;
-      const a = new Audio(audioBase + soundFiles.idle);
-      a.loop = true; a.volume = .17;
-      a.onerror = () => { missingAudio.add('idle'); a.pause(); if (idleAudio === a) idleAudio = null; };
-      idleAudio = a; a.play().catch(() => {});
+      stopNode(idleNode,.6); idleNode = null;
+      if (on && soundOn) idleNode = playBuffer('idle',{loop:true,gain:.3});
     }
+  }
+  function setDriveSound(speed) {
+    // speed 0..1 — blends in the cruising recording and raises its pitch as the truck goes faster
+    if (!soundOn || !garage.engine || speed < .02) { if (driveNode) { stopNode(driveNode,.5); driveNode = null; } return; }
+    if (!driveNode) driveNode = playBuffer('drive',{loop:true,gain:0});
+    if (!driveNode) return;
+    const t = audioContext.currentTime;
+    driveNode.gainNode.gain.setTargetAtTime(.15 + speed * .45,t,.15);
+    driveNode.playbackRate.setTargetAtTime(.8 + speed * .45,t,.2);
   }
   function setSound(on) {
     soundOn = on;
@@ -253,7 +294,7 @@
     $('profileButton').focus();
   }
   function showScreen(name) {
-    if (!$ (name) || !['garage','drive','parking','fun','academy','licence'].includes(name)) return;
+    if (!$ (name) || !SCREENS.includes(name)) return;
     currentScreen = name;
     document.querySelectorAll('.screen').forEach(section => {
       const active = section.id === name;
@@ -265,11 +306,13 @@
       if (btn.dataset.screen === name || (name === 'parking' && btn.dataset.screen === 'academy')) btn.setAttribute('aria-current','page');
       else btn.removeAttribute('aria-current');
     });
+    if (name === 'cabin') document.querySelector('.nav-item[data-screen="garage"]')?.classList.add('active');
     if (location.hash !== '#' + name) history.replaceState(null,'','#' + name);
     releaseControls();
     if (name === 'drive') { drawDrive(); updateDriveUI(); }
     if (name === 'parking') drawPark();
     if (name === 'fun') drawWash();
+    if (name === 'cabin') { const cv = $('cabinCanvas'); if (cv) cv.width = 0; }
     if (name === 'academy' || name === 'licence') renderProgress();
   }
   let imageSequence = 0, spinMotion = null, featureDelay = null, openReturnSpin = 2, flashTimeout = null;
@@ -322,6 +365,7 @@
     const scale=Math.min(sw*.90/bw,sh*.84/bh);
     const left=(sw-bw*scale)/2-b.l*scale,top=(sh-bh*scale)/2-b.t*scale;
     Object.assign(image.style,{left:left+'px',top:top+'px',right:'auto',bottom:'auto',width:w*scale+'px',height:h*scale+'px'});
+    syncRig(image);
     if(image.id==='truckImage'){
       stage.style.setProperty('--wheel-floor',(top+b.bot*scale)+'px');
       stage.style.setProperty('--floor-left',((sw-bw*scale)/2)+'px');
@@ -354,7 +398,7 @@
       : viewOverride === 'tailgate-down.png' ? 'Red ride-on truck with its tailgate lowered'
       : 'Red Ram-style ride-on truck — ' + labels[spin].toLowerCase();
     $('viewLabel').textContent = viewOverride ? (viewOverride === 'doors-open.png' ? 'DOORS OPEN' : 'TAILGATE OPEN') : labels[spin];
-    $('headlightEffect').classList.toggle('on',garage.lights && !viewOverride && [0,1,2,14,15].includes(spin));
+    updateLightRig();
     document.querySelectorAll('#spinTicks button').forEach((b,i) => b.classList.toggle('active', i === spin));
   }
   function animateToAngle(target, done) {
@@ -420,8 +464,8 @@
       case 'lock':
         garage.locked = !garage.locked;
         playSound(garage.locked ? 'lock' : 'unlock');
-        notify(garage.locked ? 'Truck locked!' : 'Truck unlocked!');
-        flashTruckLights();
+        notify(garage.locked ? '🔒 Truck locked!' : '✨ Welcome back! Truck unlocked');
+        lockShow(garage.locked);
         break;
       case 'engine':
         garage.engine = !garage.engine;
@@ -450,10 +494,7 @@
 
         break;
       case 'music':
-        musicOn = !musicOn;
-        loopSound('music',musicOn);
-        notify(musicOn ? 'Tunes on!' : 'Music off');
-        if (musicOn) complete('music');
+        toggleRadio();
         break;
       case 'fob':
         showModal('fobModal'); return;
@@ -467,7 +508,7 @@
     else if (type === 'remote') {
       if (!garage.engine) doGarageAction('engine'); else { playSound('fob'); notify('Engine is already running'); }
     } else if (type === 'panic') doGarageAction('horn');
-    else { playSound('fob'); if (type==='lock'||type==='unlock') flashTruckLights(); }
+    else { playSound('fob'); if (type==='lock'||type==='unlock') lockShow(type==='lock'); }
     $('fobFeedback').textContent = ({lock:'DOORS LOCKED',unlock:'DOORS UNLOCKED',remote:'REMOTE START ACTIVATED',panic:'HONK! HONK!'})[type] || 'READY';
     complete('fob');
   }
@@ -721,7 +762,7 @@
   function tick(time){
     const dt=previousTime?Math.min((time-previousTime)/1000,.05):0;
     previousTime=time;
-    if(dt){updateDrive(dt);updatePark(dt);}
+    if(dt){updateDrive(dt);updatePark(dt);drawCabin(dt);}
     requestAnimationFrame(tick);
   }
   function renderProgress() {
@@ -1026,21 +1067,344 @@
     else window.addEventListener('resize',fitTruckImages);
     fitTruckImages();
     $('truckImage').addEventListener('error',()=>{if(!viewOverride && spin!==2){spin=2;renderTruck();}});
-    window.addEventListener('hashchange',()=>{const name=location.hash.slice(1);if(['garage','drive','parking','fun','academy','licence'].includes(name))showScreen(name);});
+    window.addEventListener('hashchange',()=>{const name=location.hash.slice(1);if(SCREENS.includes(name))showScreen(name);});
     bindHold();
     bindAdventure();
+  }
+  /* ---------- Exterior light rig: lamps sit on the real headlights, taillights and hood lamps of each spin frame ---------- */
+  // [x%, y%] of each lamp in the 1254×1254 spin frames. h = headlights, a = amber hood lamps, t = taillights.
+  const LAMPS = [
+    {h:[[15,54],[82,54]],a:[[42,43],[50,43],[58,43]]},
+    {h:[[8,53],[60,55]],a:[[22,42],[27,42],[32,42]]},
+    {h:[[8,52],[48,57]],a:[[15,42],[20,42],[25,42]]},
+    {h:[[6,53],[17,55]],a:[[8,35],[12,35],[16,35]]},
+    {h:[[7,55]],t:[[97,47]]},
+    {t:[[61,50],[97,44]]}, {t:[[62,47],[97,40]]}, {t:[[27,52],[87,52]]}, {t:[[20,53],[79,53]]},
+    {t:[[13,53],[73,53]]}, {t:[[5,47],[45,50]]}, {t:[[6,48],[57,52]]},
+    {h:[[94,49]],t:[[3,47]]}, {h:[[87,45]]},
+    {h:[[68,47],[95,47]]}, {h:[[43,50],[88,48]]}
+  ];
+  let rigFrame = -1, showTimer = null;
+  function updateLightRig() {
+    const rig = $('lightRig'), stage = $('truckStage');
+    if (!rig) return;
+    rig.hidden = !!viewOverride;
+    if (rigFrame !== spin) {
+      rigFrame = spin;
+      const f = LAMPS[spin] || {};
+      let html = '';
+      for (const [k,cls] of [['h','head'],['a','amber'],['t','tail']]) (f[k] || []).forEach(([x,y],i) => {
+        html += `<i class="lamp ${cls}" style="left:${x}%;top:${y}%;--i:${i}"></i>`;
+      });
+      if (f.h) { const xs = f.h.map(p => p[0]); html += `<i class="floor-pool" style="left:${(Math.min(...xs) + Math.max(...xs)) / 2}%"></i>`; }
+      if (f.t) { const xs = f.t.map(p => p[0]); html += `<i class="floor-pool red" style="left:${(Math.min(...xs) + Math.max(...xs)) / 2}%"></i>`; }
+      rig.innerHTML = html;
+    }
+    stage.classList.toggle('lights-on',garage.lights);
+    stage.classList.toggle('engine-on',garage.engine);
+  }
+  function syncRig(image) {
+    const rig = $('lightRig'); if (!rig || image.id !== 'truckImage') return;
+    for (const p of ['left','top','width','height']) rig.style[p] = image.style[p];
+  }
+  function lockShow(locked) {
+    const stage = $('truckStage'), badge = $('lockBadge');
+    stage.classList.remove('blink-lock','blink-unlock','welcome');
+    void stage.offsetWidth;
+    stage.classList.add(locked ? 'blink-lock' : 'blink-unlock');
+    if (!locked) stage.classList.add('welcome');
+    if (badge) {
+      badge.classList.remove('show','locked','unlocked');
+      void badge.offsetWidth;
+      badge.classList.add('show',locked ? 'locked' : 'unlocked');
+    }
+    clearTimeout(showTimer);
+    showTimer = setTimeout(() => { stage.classList.remove('blink-lock','blink-unlock','welcome'); badge && badge.classList.remove('show'); }, locked ? 1500 : 3200);
+    if (!locked) setTimeout(() => playSound('sparkle'),350);
+  }
+
+  /* ---------- Radio: original-arrangement nursery tunes (public domain) plus any songs dropped into audio/ ---------- */
+  const SONGS = [
+    { name:'BIRTHDAY FM', sub:'Happy Birthday, Addy & Lexie!', bpm:120, lead:'triangle', notes:[[67,.75],[67,.25],[69,1],[67,1],[72,1],[71,2],[67,.75],[67,.25],[69,1],[67,1],[74,1],[72,2],[67,.75],[67,.25],[79,1],[76,1],[72,1],[71,1],[69,2],[77,.75],[77,.25],[76,1],[72,1],[74,1],[72,3]] },
+    { name:'TRUCK TUNES', sub:'The Wheels on the Truck', bpm:132, lead:'square', notes:[[72,1],[77,.5],[77,.5],[77,.5],[77,.5],[81,.5],[84,.5],[81,.5],[77,.5],[79,1],[76,.5],[72,1.5],[84,1],[81,.5],[77,1.5],[72,1],[77,.5],[77,.5],[77,.5],[77,.5],[81,.5],[84,.5],[81,.5],[77,.5],[79,1],[72,1],[77,2]] },
+    { name:'STARLIGHT 101', sub:'Twinkle Twinkle', bpm:112, lead:'sine', notes:[[72,1],[72,1],[79,1],[79,1],[81,1],[81,1],[79,2],[77,1],[77,1],[76,1],[76,1],[74,1],[74,1],[72,2],[79,1],[79,1],[77,1],[77,1],[76,1],[76,1],[74,2],[79,1],[79,1],[77,1],[77,1],[76,1],[76,1],[74,2],[72,1],[72,1],[79,1],[79,1],[81,1],[81,1],[79,2],[77,1],[77,1],[76,1],[76,1],[74,1],[74,1],[72,2]] }
+  ];
+  const radio = {
+    on:false, station:0, timer:null, idx:0, next:0, el:null, songs:SONGS.slice(), probed:false,
+    probe() {
+      if (this.probed) return; this.probed = true;
+      // Optional real songs: audio/radio-1.mp3 … radio-4.mp3 become extra stations automatically.
+      [1,2,3,4].forEach(n => fetch(audioBase + 'radio-' + n + '.mp3',{method:'HEAD'}).then(r => {
+        if (r.ok) this.songs.push({ name:'MY SONGS ' + n, sub:'Special song ' + n, file:audioBase + 'radio-' + n + '.mp3' });
+      }).catch(() => {}));
+    },
+    current() { return this.songs[this.station % this.songs.length]; },
+    play() {
+      this.stop(true); this.on = true;
+      const song = this.current(), c = ac();
+      if (song.file) {
+        const a = new Audio(song.file); a.loop = true; a.volume = .7; this.el = a; a.play().catch(() => {});
+      } else if (c) {
+        this.idx = 0; this.next = c.currentTime + .1;
+        const beat = 60 / song.bpm;
+        const step = () => {
+          while (this.next < c.currentTime + .3) {
+            const [m,b] = song.notes[this.idx], f = 440 * Math.pow(2,(m - 69) / 12), d = b * beat;
+            tone(c,this.next,f,Math.max(.12,d * .9),song.lead,song.lead === 'square' ? .035 : .07);
+            tone(c,this.next,f / 4,Math.min(d,beat) * .8,'triangle',.06);
+            this.next += d; this.idx = (this.idx + 1) % song.notes.length;
+            if (this.idx === 0) this.next += beat;
+          }
+        };
+        step(); this.timer = setInterval(step,90);
+      }
+      renderRadio();
+    },
+    stop(keep) {
+      clearInterval(this.timer); this.timer = null;
+      if (this.el) { this.el.pause(); this.el = null; }
+      if (!keep) { this.on = false; renderRadio(); }
+    },
+    tune(dir) { this.station = (this.station + dir + this.songs.length) % this.songs.length; playSound('click'); if (this.on) this.play(); else renderRadio(); }
+  };
+  function renderRadio() {
+    const s = radio.current();
+    if ($('radioName')) { $('radioName').textContent = radio.on ? s.name : 'RADIO OFF'; $('radioSub').textContent = radio.on ? s.sub : 'Tap the screen or ▶ to play'; }
+    if ($('radioPlay')) $('radioPlay').textContent = radio.on ? '❚❚' : '▶';
+    const m = $('musicControl'); if (m) { m.classList.toggle('active',radio.on); }
+    if ($('musicState')) $('musicState').textContent = radio.on ? 'PLAYING' : 'OFF';
+  }
+  function toggleRadio(force) {
+    musicOn = force ?? !musicOn;
+    loopSound('music',musicOn);
+    if (musicOn) { complete('music'); notify('♪ ' + radio.current().name); }
+    renderRadio();
+  }
+
+  /* ---------- Inside view: real driver-seat image with a turning wheel, power, lights, radio, shifter and pedal ---------- */
+  // Driver view is 1672×941. All positions below are fractions of that image.
+  const CAB = { W:1672, H:941, vx0:.02, vx1:.80, wheel:{x:.282,y:.572,r:.2055,ri:.163,hub:.075},
+    power:{x:.545,y:.625,r:.03}, light:{x:.627,y:.622,r:.028}, speed:{x:.69,y:.622,r:.028},
+    radio:{x0:.562,y0:.388,x1:.712,y1:.533}, gauge:{x:.362,y:.435}, gauges:{x0:.195,y0:.35,x1:.405,y1:.5},
+    lamps:[[.437,.062],[.5,.062],[.563,.062]] };
+  const cab = { ready:false, img:null, wheelSprite:null, angle:0, target:0, gear:'P', speed:0, gas:false, hi:false, dist:0, t:0, drag:null, beepT:0 };
+  function cabinImageReady(img) {
+    // Cut out the white studio background so a sky can show around the truck.
+    const w = 1254, h = Math.round(w * CAB.H / CAB.W);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0,w,h);
+    try {
+      const d = x.getImageData(0,0,w,h), p = d.data, seen = new Uint8Array(w * h), st = [];
+      const white = i => p[i*4] > 232 && p[i*4+1] > 232 && p[i*4+2] > 232;
+      for (let i = 0; i < w; i++) { st.push(i, (h - 1) * w + i); }
+      for (let j = 0; j < h; j++) { st.push(j * w, j * w + w - 1); }
+      while (st.length) {
+        const i = st.pop(); if (seen[i] || !white(i)) continue;
+        seen[i] = 1; p[i*4+3] = 0;
+        const px = i % w;
+        if (px > 0) st.push(i - 1); if (px < w - 1) st.push(i + 1);
+        if (i >= w) st.push(i - w); if (i < w * (h - 1)) st.push(i + w);
+      }
+      x.putImageData(d,0,0);
+    } catch (_) {}
+    cab.img = c;
+    // Wheel sprite: rim + hub + three spokes, cut out so it can rotate.
+    const R = CAB.wheel.r * w, S = Math.ceil(R * 2 + 6), cx = CAB.wheel.x * w, cy = CAB.wheel.y * h;
+    const ws = document.createElement('canvas'); ws.width = ws.height = S;
+    const wx = ws.getContext('2d');
+    wx.save(); wx.beginPath();
+    wx.arc(S/2,S/2,R + 2,0,Math.PI*2); wx.arc(S/2,S/2,CAB.wheel.ri * w,0,Math.PI*2,true);
+    wx.moveTo(S/2 + CAB.wheel.hub * w,S/2); wx.arc(S/2,S/2,CAB.wheel.hub * w * 1.05,0,Math.PI*2);
+    wx.rect(S/2 - CAB.wheel.ri * w,S/2 - .05 * w,CAB.wheel.ri * w * 2,.1 * w);
+    wx.rect(S/2 - .055 * w,S/2,.11 * w,CAB.wheel.ri * w + 4);
+    wx.clip('nonzero');
+    wx.drawImage(c,cx - S/2,cy - S/2,S,S,0,0,S,S);
+    wx.restore();
+    cab.wheelSprite = ws; cab.ready = true;
+  }
+  function cabMap() {
+    const cv = $('cabinCanvas'), w = cv.clientWidth, sc = w / ((CAB.vx1 - CAB.vx0) * CAB.W);
+    return { sc, ox: -CAB.vx0 * CAB.W * sc, w, h: cv.clientHeight };
+  }
+  const toScreen = (fx,fy,m) => [m.ox + fx * CAB.W * m.sc, fy * CAB.H * m.sc];
+  function placeHotspots() {
+    const m = cabMap();
+    document.querySelectorAll('[data-cab]').forEach(b => {
+      const k = b.dataset.cab, spot = k === 'horn' ? {x:CAB.wheel.x,y:CAB.wheel.y,r:.045} : CAB[k];
+      if (k === 'radio') {
+        const [x0,y0] = toScreen(spot.x0,spot.y0,m), [x1,y1] = toScreen(spot.x1,spot.y1,m);
+        Object.assign(b.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px'});
+      } else {
+        const [x,y] = toScreen(spot.x,spot.y,m), r = Math.max(22,spot.r * CAB.W * m.sc);
+        Object.assign(b.style,{left:(x-r)+'px',top:(y-r)+'px',width:2*r+'px',height:2*r+'px'});
+      }
+    });
+  }
+  function drawCabin(dt) {
+    const cv = $('cabinCanvas'); if (!cv || currentScreen !== 'cabin') return;
+    const dpr = Math.min(2,window.devicePixelRatio || 1), m = cabMap();
+    if (cv.width !== Math.round(m.w * dpr)) { cv.width = Math.round(m.w * dpr); cv.height = Math.round(m.h * dpr); placeHotspots(); }
+    const x = cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0);
+    cab.t += dt;
+    // physics
+    const max = cab.gear === 'R' ? .45 : cab.hi ? 1 : .6;
+    const moving = garage.engine && (cab.gear === 'D' || cab.gear === 'R') && cab.gas;
+    cab.speed += ((moving ? max : 0) - cab.speed) * Math.min(1,dt * (moving ? .9 : 1.6));
+    if (cab.speed < .005) cab.speed = 0;
+    cab.dist += cab.speed * dt * (cab.gear === 'R' ? -1 : 1);
+    if (!cab.drag) cab.angle += (0 - cab.angle) * Math.min(1,dt * 2.2);
+    setDriveSound(cab.speed);
+    if (cab.gear === 'R' && garage.engine && (cab.beepT -= dt) < 0) { cab.beepT = .8; playSound('beep'); }
+    // sky + scenery
+    const night = garage.lights;
+    const g = x.createLinearGradient(0,0,0,m.h * .5);
+    g.addColorStop(0,night ? '#1b2350' : '#5fb6ff'); g.addColorStop(1,night ? '#6b4f8f' : '#ccecff');
+    x.fillStyle = g; x.fillRect(0,0,m.w,m.h);
+    const steer = cab.angle / 540, sway = steer * m.w * .08;
+    x.fillStyle = night ? '#fff8d0' : '#fff3a8';
+    x.beginPath(); x.arc(m.w * .82 - sway * .3,m.h * .07,m.h * .05,0,Math.PI*2); x.fill();
+    if (night) { x.fillStyle = '#fff'; for (let i = 0; i < 18; i++) { const sx = (i * 97.3 % m.w), sy = (i * 41.7 % (m.h * .2)); x.globalAlpha = .4 + .4 * Math.sin(cab.t * 2 + i); x.fillRect(sx,sy,2,2); } x.globalAlpha = 1; }
+    x.fillStyle = night ? '#ffffff22' : '#ffffffd0';
+    for (let i = 0; i < 4; i++) { const cx = ((i * 180 - cab.t * 8 - cab.dist * 60 - sway) % (m.w + 200) + m.w + 200) % (m.w + 200) - 100; x.beginPath(); x.ellipse(cx,m.h * (.05 + i % 2 * .05),46,12,0,0,Math.PI*2); x.ellipse(cx + 26,m.h * (.04 + i % 2 * .05),30,13,0,0,Math.PI*2); x.fill(); }
+    const hz = m.h * .16;
+    x.fillStyle = night ? '#24324a' : '#7cc576';
+    x.beginPath(); x.moveTo(0,hz);
+    for (let i = 0; i <= 24; i++) { const px = i / 24 * m.w; x.lineTo(px,hz - 14 - 10 * Math.sin(i * .9 + cab.dist * 2 + steer * 3)); }
+    x.lineTo(m.w,m.h); x.lineTo(0,m.h); x.fill();
+    // passing trees on both sides of the open cab
+    for (let i = 0; i < 6; i++) {
+      const ph = ((cab.dist * 1.6 + i / 6) % 1 + 1) % 1, side = i % 2 ? 1 : -1;
+      const tx = m.w / 2 + side * (m.w * .1 + ph * ph * m.w * .9) - sway, ty = hz + ph * m.h * .25, s = 6 + ph * ph * 60;
+      x.fillStyle = night ? '#16301f' : '#2f8f46';
+      x.beginPath(); x.moveTo(tx,ty - s * 2.2); x.lineTo(tx - s,ty); x.lineTo(tx + s,ty); x.fill();
+    }
+    if (!cab.ready) return;
+    // truck interior photo
+    const sx = CAB.vx0 * cab.img.width, sw = (CAB.vx1 - CAB.vx0) * cab.img.width;
+    const shake = garage.engine ? (Math.sin(cab.t * 60) * .35 + cab.speed * Math.sin(cab.t * 23) * 1.2) : 0;
+    x.save(); x.translate(0,shake);
+    x.drawImage(cab.img,sx,0,sw,cab.img.height,0,0,m.w,m.h);
+    const sc = m.w / sw, P = (fx,fy) => [(fx * cab.img.width - sx) * sc, fy * cab.img.height * sc];
+    // hood lamps + headlight beam glow
+    if (garage.lights || garage.engine) for (const [fx,fy] of CAB.lamps) {
+      const [lx,ly] = P(fx,fy), r = (garage.lights ? 30 : 16) * sc * 2.2;
+      const rg = x.createRadialGradient(lx,ly,0,lx,ly,r); rg.addColorStop(0,'#fff3c0'); rg.addColorStop(.25,'#ffb03acc'); rg.addColorStop(1,'#ff8a0000');
+      x.globalCompositeOperation = 'lighter'; x.fillStyle = rg; x.beginPath(); x.arc(lx,ly,r,0,Math.PI*2); x.fill(); x.globalCompositeOperation = 'source-over';
+    }
+    // wheel: patch the inside of the rim, keep the gauges, then draw the rotating wheel
+    const [wcx,wcy] = P(CAB.wheel.x,CAB.wheel.y), ri = CAB.wheel.ri * cab.img.width * sc;
+    x.save(); x.beginPath(); x.arc(wcx,wcy,ri,0,Math.PI*2); x.clip();
+    const u = cab.img.width * sc, pg = x.createLinearGradient(0,wcy - ri,0,wcy + ri);
+    pg.addColorStop(0,'#121315'); pg.addColorStop(1,'#26272a'); x.fillStyle = pg;
+    x.fillRect(wcx - ri,wcy - .05 * u,ri * 2,.1 * u); x.fillRect(wcx - .055 * u,wcy,.11 * u,ri);
+    x.beginPath(); x.arc(wcx,wcy,CAB.wheel.hub * u * 1.05,0,Math.PI*2); x.fill();
+    x.restore();
+    const [gx0,gy0] = P(CAB.gauges.x0,CAB.gauges.y0), [gx1,gy1] = P(CAB.gauges.x1,CAB.gauges.y1);
+    if (garage.engine) {
+      // live speed readout over the printed "0"
+      const [sx2,sy2] = P(CAB.gauge.x,CAB.gauge.y), kmh = Math.round(cab.speed * (cab.hi ? 7 : 4));
+      x.fillStyle = '#07090c'; x.beginPath(); x.arc(sx2,sy2,16 * sc * 1.7,0,Math.PI*2); x.fill();
+      x.fillStyle = '#fff'; x.font = `800 ${Math.round(20 * sc * 1.7)}px Manrope, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(String(kmh),sx2,sy2); x.font = `700 ${Math.round(6 * sc * 1.7)}px system-ui`; x.fillStyle = '#8fd3ff'; x.fillText(cab.gear,sx2,sy2 + 14 * sc * 1.7);
+    } else { x.fillStyle = '#000000b0'; x.fillRect(gx0,gy0,gx1 - gx0,gy1 - gy0); }
+    const sp = cab.wheelSprite, ss = sp.width * sc;
+    x.save(); x.translate(wcx,wcy); x.rotate(cab.angle * Math.PI / 180); x.drawImage(sp,-ss/2,-ss/2,ss,ss); x.restore();
+    // radio screen
+    const [rx0,ry0] = P(CAB.radio.x0,CAB.radio.y0), [rx1,ry1] = P(CAB.radio.x1,CAB.radio.y1), rw = rx1 - rx0, rh = ry1 - ry0;
+    if (!garage.engine) { x.fillStyle = '#050607'; x.fillRect(rx0 + rw * .03,ry0 + rh * .08,rw * .94,rh * .84); }
+    else if (radio.on) {
+      x.fillStyle = '#0a0f1c'; x.fillRect(rx0 + rw * .03,ry0 + rh * .08,rw * .94,rh * .84);
+      for (let i = 0; i < 12; i++) { const bh = rh * (.12 + .4 * Math.abs(Math.sin(cab.t * (3 + i % 4) + i))); x.fillStyle = i % 3 ? '#ff4d6d' : '#ffd166'; x.fillRect(rx0 + rw * (.1 + i * .066),ry0 + rh * .78 - bh,rw * .045,bh); }
+      x.fillStyle = '#fff'; x.font = `800 ${Math.max(8,rh * .17)}px Manrope, system-ui`; x.textAlign = 'left'; x.textBaseline = 'top';
+      x.fillText(radio.current().name,rx0 + rw * .1,ry0 + rh * .14);
+    }
+    // power, light and speed switch glows
+    const glow = (spot,col,on) => { if (!on) return; const [px,py] = P(spot.x,spot.y), r = spot.r * cab.img.width * sc * 1.8; const rg = x.createRadialGradient(px,py,r * .3,px,py,r); rg.addColorStop(0,col); rg.addColorStop(1,'transparent'); x.globalCompositeOperation = 'lighter'; x.fillStyle = rg; x.beginPath(); x.arc(px,py,r,0,Math.PI*2); x.fill(); x.globalCompositeOperation = 'source-over'; };
+    glow(CAB.power,'#ff3040aa',garage.engine);
+    glow(CAB.light,'#9fdcffaa',garage.lights);
+    glow(CAB.speed,'#9dff9daa',cab.hi && garage.engine);
+    if (!garage.engine && Math.sin(cab.t * 5) > 0) glow(CAB.power,'#ffffff55',true);
+    x.restore();
+  }
+  function setGear(gear) {
+    if (gear === cab.gear) return;
+    if (gear !== 'P' && !garage.engine) { notify('Press the red power button first!'); playSound('fob'); $('cockpit').classList.add('hint-power'); setTimeout(() => $('cockpit').classList.remove('hint-power'),1600); renderShifter(); return; }
+    cab.gear = gear; playSound('shift');
+    if (gear === 'R') cab.beepT = 0;
+    notify({P:'Park — truck is resting',R:'Reverse — beep beep, look behind you!',N:'Neutral',D:'Drive — hold GO to roll!'}[gear]);
+    renderShifter();
+  }
+  function renderShifter() {
+    const order = ['P','R','N','D'], i = order.indexOf(cab.gear);
+    $('shiftKnob').style.setProperty('--pos',i);
+    document.querySelectorAll('[data-shift]').forEach(b => b.classList.toggle('on',b.dataset.shift === cab.gear));
+    $('cabinGas').disabled = false;
+    $('cabinGas').classList.toggle('ready',garage.engine && (cab.gear === 'D' || cab.gear === 'R'));
+  }
+  function initCabin() {
+    const img = new Image(); img.src = ROOT + 'driver-view.png';
+    img.decode ? img.decode().then(() => cabinImageReady(img),() => img.onload = () => cabinImageReady(img)) : (img.onload = () => cabinImageReady(img));
+    const cock = $('cockpit');
+    document.querySelectorAll('[data-cab]').forEach(b => b.addEventListener('click',e => {
+      const k = b.dataset.cab;
+      if (k === 'horn') { if (e.detail === 0) doGarageAction('horn'); }
+      else if (k === 'power') { doGarageAction('engine'); if (!garage.engine) { cab.gear = 'P'; cab.speed = 0; radio.on && toggleRadio(false); } renderShifter(); }
+      else if (k === 'light') doGarageAction('lights');
+      else if (k === 'speed') { if (!garage.engine) { notify('Press the red power button first!'); return; } cab.hi = !cab.hi; playSound('click'); notify(cab.hi ? 'HIGH speed — zoom!' : 'LOW speed — nice and gentle'); }
+      else if (k === 'radio') { if (!garage.engine) { notify('Turn on the truck to play the radio'); return; } toggleRadio(); }
+    }));
+    // steering: drag anywhere on the wheel
+    const wheelHit = e => {
+      const r = cock.getBoundingClientRect(), m = cabMap(), [cx,cy] = toScreen(CAB.wheel.x,CAB.wheel.y,m);
+      const dx = e.clientX - r.left - cx, dy = e.clientY - r.top - cy;
+      return { dx, dy, d: Math.hypot(dx,dy), R: CAB.wheel.r * CAB.W * m.sc };
+    };
+    cock.addEventListener('pointerdown',e => {
+      const h = wheelHit(e);
+      if (h.d > h.R * 1.15) return;
+      cab.drag = { last: Math.atan2(h.dy,h.dx), id: e.pointerId, hub: h.d < CAB.wheel.hub * CAB.W * cabMap().sc * 1.3 }; cab.dragMoved = false;
+      cock.setPointerCapture?.(e.pointerId);
+    });
+    cock.addEventListener('pointermove',e => {
+      if (!cab.drag || e.pointerId !== cab.drag.id) return;
+      const h = wheelHit(e), a = Math.atan2(h.dy,h.dx);
+      let d = a - cab.drag.last; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+      cab.drag.last = a;
+      if (Math.abs(d) > .01) cab.dragMoved = true;
+      cab.angle = clamp(cab.angle + d * 180 / Math.PI,-540,540);
+    });
+    const end = e => { if (cab.drag) { if (e.type === 'pointerup' && cab.drag.hub && !cab.dragMoved) doGarageAction('horn'); cab.drag = null; cab.dragMoved = false; } };
+    cock.addEventListener('pointerup',end); cock.addEventListener('pointercancel',end);
+    // shifter: tap a gear or slide the knob
+    document.querySelectorAll('[data-shift]').forEach(b => b.addEventListener('click',e => { if (e.detail === 0) setGear(b.dataset.shift); }));
+    const gate = $('shiftGate');
+    const gearAt = e => { const r = gate.getBoundingClientRect(); setGear(['P','R','N','D'][clamp(Math.floor((e.clientY - r.top) / r.height * 4),0,3)]); };
+    gate.addEventListener('pointerdown',e => { e.preventDefault(); gate.setPointerCapture?.(e.pointerId); gate.dragging = true; gearAt(e); });
+    gate.addEventListener('pointermove',e => { if (gate.dragging) gearAt(e); });
+    gate.addEventListener('pointerup',() => gate.dragging = false);
+    const gas = $('cabinGas');
+    const hold = on => e => { e.preventDefault(); cab.gas = on; gas.classList.toggle('held',on);
+      if (on && !garage.engine) notify('Press the red power button first!');
+      else if (on && cab.gear === 'P') notify('Move the shifter to D first!'); };
+    gas.addEventListener('pointerdown',hold(true)); ['pointerup','pointerleave','pointercancel'].forEach(ev => gas.addEventListener(ev,hold(false)));
+    $('radioPrev').addEventListener('click',() => radio.tune(-1));
+    $('radioNext').addEventListener('click',() => radio.tune(1));
+    $('radioPlay').addEventListener('click',() => { if (!garage.engine) { notify('Turn on the truck to play the radio'); return; } toggleRadio(); });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { const cv = $('cabinCanvas'); cv.width = 0; }).observe(cock);
+    renderShifter(); renderRadio();
   }
   function init() {
     setDeliveryText();
     initSpin();
     bindUI();
+    initCabin();
     updateGarage();
     resetDrive();
     resetPark();
     if(profile) switchProfile(profile);
     else showModal('profileModal');
     const target=location.hash.slice(1);
-    showScreen(['garage','drive','parking','fun','academy','licence'].includes(target)?target:'garage');
+    showScreen(SCREENS.includes(target)?target:'garage');
     requestAnimationFrame(tick);
     if('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));

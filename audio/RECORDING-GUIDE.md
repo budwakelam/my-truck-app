@@ -41,3 +41,7 @@ You said you'll record sounds from the real red ride-on truck. This list is wire
 **Privacy:** No microphone permission is needed by the site itself. Record offline using your normal recorder, then copy the edited MP3 files into this GitHub folder. Camera permission is used only for the optional licence photo feature, not audio.
 
 Note: \`engine-idle.mp3\` and \`music-loop.mp3\` play in loops while enabled. All other sounds are one-shot. Sound settings are per-browser and the in-app sound toggle works even before recordings exist.
+
+## Radio songs (new)
+
+Drop up to four songs in this folder named `radio-1.mp3`, `radio-2.mp3`, `radio-3.mp3` and `radio-4.mp3`. They show up as extra stations on the truck radio automatically. Only use songs you made (for example with Suno) or have the rights to. Any file from the lists above (like `lock.mp3`) also replaces its built-in sound as soon as it is added.
