@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">My Truck app icon</title>
+  <defs><linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f34a52"/><stop offset="1" stop-color="#971c2e"/></linearGradient></defs>
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#0d0e11"/>
+  <rect x="36" y="36" width="440" height="440" rx="95" fill="url(#red)"/>
+  <path d="M99 294V199h40l22-60h177l32 60h40v95h-23v34h-47v-34H170v34h-47v-34Z" fill="#121518" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+  <path d="m176 201 19-45h131l24 45Z" fill="#abb7bb"/>
+  <path d="M118 251h55m166 0h55" stroke="#fff0df" stroke-width="24" stroke-linecap="round"/>
+  <text x="256" y="423" text-anchor="middle" fill="white" font-size="75" font-weight="900" font-family="Arial, sans-serif" letter-spacing="-5">MY TRUCK</text>
+</svg>

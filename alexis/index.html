@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08090b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="My Truck — a pretend garage, driving games and junior driver's academy for Addy and Lexie.">
+  <title>My Truck · Addy & Lexie</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./magic.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a href="#garage" class="brand" aria-label="My Truck home"><span class="brand-mark" aria-hidden="true">MT</span><span class="brand-word">MY TRUCK<small>THE DRIVER'S CLUB</small></span></a>
+      <div class="top-actions">
+        <div class="countdown-card header-delivery" aria-label="Estimated delivery"><span class="smallcaps">DELIVERY</span><strong id="countdown">DEC 11</strong><span id="countdownHint" class="sr-only">Friday · Estimated</span></div>
+        <button class="icon-button" id="soundToggle" title="Toggle game sound" aria-label="Mute sound"><span id="soundIcon">♫</span></button>
+        <button class="profile-pill" id="profileButton" aria-label="Change driver"><span class="profile-avatar" id="profileAvatar">A</span><span id="profileLabel">ADDY</span><span class="tiny-chevron">⌄</span></button>
+      </div>
+    </header>
+
+    <main id="mainContent" tabindex="-1">
+      <section id="garage" class="screen active showroom-screen" aria-labelledby="garageTitle">
+        <h1 id="garageTitle" class="sr-only">My Truck garage</h1>
+        <div class="showroom-shell">
+          <div class="view-toggle" role="tablist" aria-label="Truck view"><button data-screen="garage" role="tab" aria-selected="true">OUTSIDE</button><button data-screen="cabin" role="tab" aria-selected="false">INSIDE</button></div>
+          <div class="truck-stage" id="truckStage" tabindex="0" role="group" aria-label="Rotate your truck by dragging or using the left and right arrow keys">
+            <span class="stage-glow" aria-hidden="true"></span>
+            <span class="stage-floor" aria-hidden="true"></span>
+            <img id="truckImage" src="./generated/garage/front.webp" alt="Red ride-on truck, front view" draggable="false">
+            <img id="truckTransitionImage" class="truck-transition" alt="" aria-hidden="true" draggable="false">
+            <div class="light-rig" id="lightRig" aria-hidden="true"></div>
+            <div class="lock-badge" id="lockBadge" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="shackle" d="M20 30V21a12 12 0 0 1 24 0v9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><rect x="13" y="29" width="38" height="28" rx="7" fill="currentColor"/><circle cx="32" cy="41" r="4" fill="#0b0d10"/><rect x="30" y="42" width="4" height="8" rx="2" fill="#0b0d10"/></svg></div>
+            <span id="spinHint" class="sr-only">Drag left or right to turn the truck</span>
+            <button id="rotateLeft" class="spin-arrow" aria-label="See the other side">‹</button>
+            <button id="rotateRight" class="spin-arrow" aria-label="See the other side">›</button>
+          </div>
+          <button type="button" id="detailsOpen" class="details-trigger" aria-label="Open truck details">ⓘ <span>DETAILS</span></button>
+          <div class="garage-control-dock" role="group" aria-label="Pretend truck controls">
+            <div class="quick-grid">
+              <button class="quick-control" data-action="engine" id="engineControl"><span class="quick-icon">⏻</span><span class="quick-text">START</span><small id="engineState">ENGINE OFF</small></button>
+              <button class="quick-control" data-action="lights" id="lightsControl"><span class="quick-icon">☼</span><span class="quick-text">LIGHTS</span><small id="lightsState">OFF</small></button>
+              <button class="quick-control" data-action="lock" id="lockControl"><span class="quick-icon">♧</span><span class="quick-text">UNLOCK</span><small id="lockState">LOCKED</small></button>
+              <button class="quick-control" data-action="doors" id="doorsControl"><span class="quick-icon">⌁</span><span class="quick-text">DOORS</span><small id="doorsState">CLOSED</small></button>
+              <button class="quick-control" data-action="tailgate" id="tailgateControl"><span class="quick-icon">▣</span><span class="quick-text">TAILGATE</span><small id="tailgateState">CLOSED</small></button>
+              <button class="quick-control special" data-action="fob"><span class="quick-icon">◈</span><span class="quick-text">KEY FOB</span><small>REMOTE</small></button>
+            </div>
+          </div>
+          <div class="sr-only"><span id="viewLabel">FRONT THREE-QUARTER</span><span id="truckStatus">PARKED &amp; READY</span><div id="spinTicks"></div></div>
+          <button id="walletCard" hidden><span id="walletName">CERTIFIED DRIVER</span></button>
+        </div>
+      </section>
+
+      <section id="cabin" class="screen" aria-labelledby="cabinTitle" hidden>
+        <h1 id="cabinTitle" class="sr-only">Inside your truck</h1>
+        <div class="view-toggle" role="tablist" aria-label="Truck view"><button data-screen="garage" role="tab">OUTSIDE</button><button data-screen="cabin" role="tab">INSIDE</button></div>
+        <div class="cockpit-slot">
+        <div class="cockpit" id="cockpit">
+          <canvas id="cabinCanvas" aria-label="Your truck's dashboard. Drag the steering wheel to steer."></canvas>
+          <button class="hot hot-round" data-cab="horn" aria-label="Horn: middle of the steering wheel"></button>
+          <button class="hot hot-round" data-cab="power" aria-label="Red power button"></button>
+          <button class="hot" data-cab="shifter" aria-label="Shifter: up is D for drive, middle is N for neutral, down is R for reverse"></button>
+          <button class="hot" data-cab="light" aria-label="Light switch"></button>
+          <button class="hot" data-cab="speed" aria-label="HIGH or LOW speed switch"></button>
+          <button class="hot" data-cab="radio" aria-label="Radio: tap to play or stop music"></button>
+          <button class="hot" data-cab="radioBtns" aria-label="Radio buttons: back, play, next"></button>
+          <button class="hot" data-cab="pedal" aria-label="Pedal: press and hold to drive"></button>
+          <button class="cab-hint" id="cabCoach" type="button"><span id="cabHint">Let's learn to drive!</span></button>
+        </div>
+        </div>
+      </section>
+
+      <section id="drive" class="screen" aria-labelledby="driveTitle" hidden>
+        <h1 id="driveTitle" class="sr-only">Drive your truck</h1>
+        <div class="view-toggle" role="tablist" aria-label="Drive mode"><button data-drive-mode="lessons" role="tab">LESSONS</button><button data-drive-mode="free" role="tab">FREE PLAY</button></div>
+        <div class="cockpit-slot"></div>
+      </section>
+
+      <section id="driveOld" class="screen" aria-hidden="true" hidden>
+        <div class="page-heading"><div><p class="eyebrow"><span class="red-square"></span> THE OPEN ROAD</p><h1 id="driveTitle">Let's go <em>driving.</em></h1><p class="page-subtitle">Buckle up, start your engine and see how far you can go.</p></div><div class="heading-stat"><span>DISTANCE</span><strong><span id="driveDistanceTop">0</span> <small>m</small></strong></div></div>
+        <div class="play-layout">
+          <div class="panel game-panel">
+            <div class="game-topline"><span class="micro">PRACTICE TRACK · SIMULATION</span><span id="driveMessage" class="mode-indicator">READY TO ROLL</span></div>
+            <div class="driver-banner"><img src="./generated/driver-view.png" alt="View from the driver's seat looking over the red hood" loading="lazy"><div class="driver-banner-overlay"><strong>ADVENTURE MODE</strong><span>Keep your eyes on the road!</span></div></div>
+            <div class="canvas-wrap" id="driveCanvasWrap"><canvas id="driveCanvas" width="800" height="470" role="img" aria-label="Driving practice road with your red truck and traffic cones"></canvas><div class="speed-widget"><span>SPEED</span><strong id="driveSpeed">0.0</strong><small>KM/H</small></div><div id="driveToast" class="game-bubble" aria-live="polite">START YOUR ENGINE</div></div>
+            <div class="game-bottomline"><span id="driveMilestone">GOAL: DRIVE 300 M WITHOUT HITTING A CONE</span><span id="driveCones">0 HITS</span></div>
+          </div>
+          <aside class="panel controls-panel">
+            <div class="micro">YOUR DASHBOARD</div><h2>You're in<br><span>the driver's seat.</span></h2>
+            <div class="dashboard-readouts"><div><span>GEAR</span><strong id="driveGearText">P</strong></div><div><span>SEATBELT</span><strong id="driveBeltText">OFF</strong></div><div><span>ENGINE</span><strong id="driveEngineText">OFF</strong></div></div>
+            <div class="gear-picker" role="group" aria-label="Gear selection"><button id="gearDrive" data-gear="D" class="selected">D <small>DRIVE</small></button><button id="gearReverse" data-gear="R">R <small>REVERSE</small></button></div>
+            <div class="steering-title"><span>STEER</span><small>ARROWS OR A / D KEYS WORK TOO</small></div>
+            <div class="steer-pair"><button class="pedal steer-button" data-hold="left" aria-label="Steer left">↶ <small>LEFT</small></button><button class="pedal steer-button" data-hold="right" aria-label="Steer right">↷ <small>RIGHT</small></button></div>
+            <div class="pedal-pair"><button class="pedal brake-button" data-hold="brake">▰<small>BRAKE</small></button><button class="pedal gas-button" data-hold="gas"><span aria-hidden="true">↑</span><small>GO!</small></button></div>
+            <div class="practice-actions"><button class="outline-button" id="driveBeltButton">⌁ BUCKLE UP</button><button class="primary-button" id="driveStartButton">⏻ START ENGINE</button></div>
+            <p class="help-text">Press and hold GO to drive. Use left and right to steer away from the cones. Brake to stop.</p>
+            <button class="text-button" id="driveReset">↻ RESET DRIVE</button>
+          </aside>
+        </div>
+      </section>
+
+      <section id="parkingOld" class="screen" aria-hidden="true" hidden>
+        <button class="back-link" id="parkingBack" type="button">‹ BACK TO ACADEMY</button>
+        <div class="page-heading"><div><p class="eyebrow"><span class="red-square"></span> THE PARKING LOT</p><h1 id="parkingTitle">Nail that <em>parking spot.</em></h1><p class="page-subtitle">Hold LEFT or RIGHT to turn, GO to roll, then STOP inside the red box.</p></div><div class="heading-stat"><span>SUCCESSFUL PARKS</span><strong id="parkingWins">0</strong></div></div>
+        <div class="play-layout">
+          <div class="panel game-panel">
+            <div class="game-topline"><span class="micro">PARKING SCHOOL · SIMULATION</span><span class="mode-indicator">SLOW &amp; STEADY</span></div>
+            <div class="parking-field"><canvas id="parkCanvas" width="800" height="650" role="img" aria-label="Top-down parking lot with your truck and an outlined target space"></canvas></div>
+            <div class="game-bottomline"><span id="parkHelp">DRIVE INSIDE THE RED BOX. STOP TO PARK.</span><span id="parkResult">READY</span></div>
+          </div>
+          <aside class="panel controls-panel">
+            <div class="micro">YOUR MISSION</div><h2>Park like<br><span>a pro.</span></h2><p class="help-text">Line up your truck with the glowing space. Take your time — the best drivers go slowly.</p>
+            <div class="parking-progress"><span>YOUR BEST PARKING STREAK</span><strong id="parkStreak">0</strong></div>
+            <div class="steering-title"><span>TURN</span><small>OR USE YOUR KEYBOARD</small></div>
+            <div class="steer-pair"><button class="pedal steer-button" data-hold="left" aria-label="Turn left">↶ <small>LEFT</small></button><button class="pedal steer-button" data-hold="right" aria-label="Turn right">↷ <small>RIGHT</small></button></div>
+            <div class="pedal-pair"><button class="pedal brake-button" data-hold="brake">▰<small>STOP</small></button><button class="pedal gas-button" data-hold="gas"><span aria-hidden="true">↑</span><small>GO</small></button></div>
+            <div class="gear-picker" role="group" aria-label="Parking gear selection"><button data-gear="D" class="selected">D <small>FORWARD</small></button><button data-shift="R">R <small>BACKWARD</small></button></div>
+            <button id="parkingReset" class="outline-button full-button">↻ TRY AGAIN</button><p class="help-text">Tip: If it's too tricky, use the help button for an easy parking challenge.</p><button id="parkingEasy" class="text-button">MAKE IT EASIER</button>
+          </aside>
+        </div>
+      </section>
+
+
+      <section id="fun" class="screen" aria-labelledby="funTitle" hidden>
+        <h1 id="funTitle" class="sr-only">Wash your muddy truck</h1>
+        <div class="wash-stage2"><canvas id="washCanvas" aria-label="Your muddy truck. Rub it with your finger to wash it."></canvas>
+          <div class="wash-meter"><span id="washPercent">0% CLEAN</span><div class="wash-track2"><div id="washBar"></div></div></div>
+          <span class="wash-tip">RUB THE MUD AWAY</span>
+          <button class="wash-again" id="washReset" hidden>GET MUDDY AGAIN</button>
+        </div>
+      </section>
+      <section id="academy" class="screen" aria-labelledby="academyTitle" hidden>
+        <div class="page-heading"><div><p class="eyebrow"><span class="red-square"></span> JUNIOR DRIVER ACADEMY</p><h1 id="academyTitle">Earn your <em>licence.</em></h1><p class="page-subtitle">Six real controls. Your own licence.</p></div><button class="outline-button desktop-next" id="academyToLicence">VIEW MY LICENCE ↗</button></div>
+        <div class="academy-layout">
+          <div class="panel lesson-focus"><div class="micro">YOUR NEXT LESSON</div><div class="academy-meter"><div class="ring" id="progressRing"><div><strong id="progressNumber">0</strong><small>OF 6</small></div></div><div><p id="academyProgressLabel">YOUR FIRST ADVENTURE STARTS HERE</p><span class="progress-sub">Everyone learns at their own speed.</span></div></div><div class="focus-divider"></div><span class="lesson-counter" id="lessonCounter">LESSON 01</span><h2 id="lessonName">Unlock your truck</h2><p id="lessonDescription">Grab your key and unlock the doors.</p><div class="lesson-instruction" id="lessonInstruction">Try the lock control in your garage.</div><button class="primary-button lesson-button" id="lessonTry">LET'S DO IT ↗</button><button class="text-button" id="lessonSpeak">♫ HEAR MY LESSON</button><div class="academy-foot">Complete all six lessons to unlock your Junior Driver's Licence.</div></div>
+          <div class="panel curriculum"><div class="section-row"><h3>THE SIX DRIVER LESSONS</h3><span class="micro" id="lessonsRemaining">6 TO GO</span></div><div id="lessonGrid" class="lesson-grid" aria-label="Driving lessons"></div></div>
+        </div>
+      </section>
+
+      <section id="licence" class="screen" aria-labelledby="licenceTitle" hidden>
+        <div class="page-heading"><div><p class="eyebrow"><span class="red-square"></span> THE DRIVER'S CLUB</p><h1 id="licenceTitle">Your official-ish <em>licence.</em></h1><p class="page-subtitle">A very special card for a very special driver.</p></div></div>
+        <div class="licence-layout">
+          <div class="panel licence-main">
+            <div class="lock-overlay" id="licenceLocked"><div class="lock-orb">◈</div><h2>Almost there, superstar.</h2><p>Finish all six lessons to earn your personalized junior driver's licence.</p><button class="primary-button" id="licenceGoAcademy">GO TO ACADEMY ↗</button></div>
+            <div class="licence-unlocked" id="licenceUnlocked" hidden>
+              <div class="section-row"><h3>WILLIAMS LAKE · JUNIOR DRIVER'S LICENCE</h3><span class="micro">MEMBER SINCE 2026</span></div>
+              <div class="licence-art" id="licenceArt">
+                <div class="licence-art-head"><div><span class="licence-city">CITY OF WILLIAMS LAKE</span><strong>JUNIOR DRIVER'S LICENCE</strong><small>JUST FOR FUN · NOT GOVERNMENT ID</small></div><span class="licence-maple">✦</span></div>
+                <div class="licence-art-body">
+                  <div class="licence-picture" id="licencePicture"><span>YOUR<br>PHOTO</span></div>
+                  <div class="licence-fields"><small>DRIVER NAME</small><strong id="licenceName">ADDY</strong><div class="licence-meta"><div><small>LICENCE NO.</small><b id="licenceNumber">WL-001</b></div><div><small>ISSUED</small><b id="licenceIssue">DEC 2026</b></div></div><div class="licence-signature" id="licenceSignature">Certified awesome driver</div></div>
+                </div>
+                <div class="licence-art-foot"><span>MY TRUCK DRIVER'S CLUB</span><span>CLASS <b>★</b> JUNIOR</span></div>
+              </div>
+              <div class="licence-actionrow"><button class="primary-button" id="photoButton">▣ ADD MY PHOTO</button><button class="outline-button" id="downloadLicence">↓ SAVE MY LICENCE</button></div>
+              <p class="help-text">This is a pretend play licence, not a real identification card. Your photo and progress stay in this browser.</p>
+              <details class="licence-reference"><summary>SEE THE ORIGINAL LICENCE ARTWORK</summary><img src="./generated/junior-licence.png" loading="lazy" alt="Blank Williams Lake themed children's novelty licence artwork"></details>
+            </div>
+          </div>
+          <button class="achievements-trigger" id="rewardsOpen" type="button">★ VIEW ACHIEVEMENTS</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-screen="garage"><span class="nav-icon">▤</span><span>GARAGE</span></button>
+      <button class="nav-item" data-screen="drive"><span class="nav-icon">◉</span><span>DRIVE</span></button>
+            <button class="nav-item" data-screen="fun"><span class="nav-icon">✧</span><span>FUN</span></button>
+      <button class="nav-item" data-screen="academy"><span class="nav-icon">✦</span><span>ACADEMY</span><span class="nav-mini" id="academyNavCount">0/6</span></button>
+      <button class="nav-item" data-screen="licence"><span class="nav-icon">▧</span><span>LICENCE</span></button>
+    </nav>
+    <footer class="footer"><span>MY TRUCK. MADE WITH ♥ FOR TWO VERY SPECIAL SISTERS.</span><span>SIMULATED CONTROLS ONLY · NOT CONNECTED TO THE RIDE-ON TOY.</span></footer>
+  </div>
+
+  <div id="detailsSheet" class="modal-backdrop bottom-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="detailsSheetTitle">
+    <div class="modal sheet-modal"><div class="sheet-grip" aria-hidden="true"></div><button class="modal-close" data-close-modal aria-label="Close truck details">×</button><div class="micro">MY TRUCK · THE DETAILS</div><h2 id="detailsSheetTitle">The little things.</h2><p class="sheet-intro">Take a closer look at your actual truck.</p><div class="panel inspection">
+          <div class="inspection-intro"><span class="micro">A CLOSER LOOK</span><strong>Explore the details.</strong><small>See the real parts on your new truck.</small></div>
+          <div class="inspection-scroll" role="group" aria-label="Explore truck details">
+            <button data-detail="steering"><img src="./assets/16-steering-wheel-closeup.jpg" alt="" loading="lazy"><span>STEERING WHEEL</span></button>
+            <button data-detail="dashboard"><img src="./assets/03-interior-dash-closeup.jpg" alt="" loading="lazy"><span>DASHBOARD</span></button>
+            <button data-detail="seats"><img src="./assets/04-interior-seats.jpg" alt="" loading="lazy"><span>TWIN SEATS</span></button>
+            <button data-detail="tires"><img src="./assets/14-wheel-tire-closeup.jpg" alt="" loading="lazy"><span>BIG TIRES</span></button>
+            <button data-detail="pedals"><img src="./assets/17-pedals-and-gear-selector.jpg" alt="" loading="lazy"><span>PEDALS &amp; GEARS</span></button>
+            <button data-detail="rhino"><img src="./assets/15-rhino-logo.jpg" alt="" loading="lazy"><span>RHO BADGE</span></button>
+            <button data-detail="cockpit"><img src="./generated/driver-view.png" alt="" loading="lazy"><span>DRIVER'S VIEW</span></button>
+          </div>
+        </div></div>
+  </div>
+  <div id="rewardsModal" class="modal-backdrop bottom-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="rewardsTitle">
+    <div class="modal sheet-modal"><div class="sheet-grip" aria-hidden="true"></div><button class="modal-close" data-close-modal aria-label="Close achievements">×</button><h2 id="rewardsTitle">Your achievements.</h2><aside class="panel rewards-panel"><span class="micro">YOUR ACHIEVEMENTS</span><h2>Little steps.<br><span>Big adventures.</span></h2><div class="badge-collection" id="badgeCollection"></div><div class="rewards-summary"><span>LESSONS COMPLETED</span><strong id="rewardCount">0 / 6</strong></div><button class="text-button" id="rewardsAcademy">CONTINUE LEARNING ↗</button></aside></div>
+  </div>
+
+  <div id="profileModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+    <div class="modal profile-modal"><div class="modal-brand">MY TRUCK <span>✦</span></div><p class="eyebrow">WELCOME TO THE DRIVER'S CLUB</p><h2 id="profileTitle">Who's taking the wheel?</h2><p>Pick your driver. Your progress, badges and licence are saved just for you.</p><div class="driver-choices"><button data-profile="addy" class="driver-choice"><span class="driver-avatar addy-avatar">A</span><strong>ADDY</strong><small>ADDELYN · DRIVER 01</small></button><button data-profile="lexie" class="driver-choice"><span class="driver-avatar lexie-avatar">L</span><strong>LEXIE</strong><small>ALEXIS · DRIVER 02</small></button></div><div class="profile-note">Same truck. Two amazing drivers.</div></div>
+  </div>
+
+  <div id="fobModal" class="modal-backdrop bottom-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="fobTitle">
+    <div class="modal fob-modal"><div class="sheet-grip" aria-hidden="true"></div><button class="modal-close" data-close-modal aria-label="Close key fob">×</button><div class="micro">YOUR VERY OWN KEY</div><h2 id="fobTitle">Remote control.</h2><p>Just like the grown-ups. These buttons are pretend — but the fun is real.</p><img class="fob-image" src="./generated/key-fob.png" alt="Black adult-style truck key fob with silver trim" loading="lazy"><div class="fob-buttons"><button data-fob="lock">♧ <strong>LOCK</strong></button><button data-fob="unlock">♢ <strong>UNLOCK</strong></button><button data-fob="remote">⏻ <strong>REMOTE START</strong></button><button data-fob="panic">! <strong>PANIC / HONK</strong></button></div><div class="fob-extras"><button class="quick-control" data-action="horn" id="hornControl"><span class="quick-icon">♫</span><span class="quick-text">HORN</span><small>HONK!</small></button><button class="quick-control" data-action="music" id="musicControl"><span class="quick-icon">♪</span><span class="quick-text">MUSIC</span><small id="musicState">OFF</small></button></div><span id="fobFeedback" class="fob-feedback">READY FOR YOUR COMMAND</span></div>
+  </div>
+
+
+  <div id="detailModal" class="modal-backdrop bottom-sheet nested-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal detail-modal"><div class="sheet-grip" aria-hidden="true"></div><button class="modal-close" data-close-modal aria-label="Close truck detail">×</button><div class="micro">LOOK INSIDE YOUR NEW RIDE</div><h2 id="detailTitle">Truck details</h2><img id="detailImage" alt="Truck detail" src="./assets/16-steering-wheel-closeup.jpg"><p id="detailCopy">Take a closer look at the real truck.</p></div>
+  </div>
+  <div id="photoModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="photoTitle">
+    <div class="modal photo-modal"><button class="modal-close" data-close-modal aria-label="Close camera">×</button><div class="micro">LICENCE PHOTO STUDIO</div><h2 id="photoTitle">Say cheese!</h2><p>Take a photo or choose one from your device. Photos never leave this browser.</p><div class="camera-frame"><video id="cameraVideo" autoplay playsinline muted></video><img id="photoPreview" alt="Your selected licence photo" hidden><span id="cameraPlaceholder">CAMERA NOT STARTED</span></div><div class="photo-actions"><button id="startCamera" class="outline-button">OPEN CAMERA</button><button id="capturePhoto" class="primary-button" disabled>TAKE PHOTO</button><label class="outline-button file-label" for="uploadPhoto">CHOOSE PHOTO<input type="file" id="uploadPhoto" accept="image/*"></label></div><p class="help-text" id="cameraHelp">You can skip a photo if you prefer.</p></div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite" class="toast" hidden></div>
+</body>
+</html>
